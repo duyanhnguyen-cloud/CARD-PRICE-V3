@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         }
 
         root.addView(label("Định Giá Thẻ (5–10 Last Sold)", 21f, true, "#111827"))
-        root.addView(label("Chụp ảnh thẻ qua Camera → Trích xuất tên thẻ → Định giá theo 5–10 giao dịch bán gần nhất trên eBay", 13f, false, "#4B5563"))
+        root.addView(label("Chụp ảnh thẻ qua Camera → Tự động thu thập 5–10 giao dịch bán gần nhất trên eBay (không cần tài khoản)", 13f, false, "#4B5563"))
 
         // Card 1: Camera & Ảnh
         val card1 = LinearLayout(this).apply {
@@ -240,8 +240,8 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, 0)
         }
-        actionRow.addView(styledButton("🔍 Định Giá Ngay", "#059669") { search() }, btnParamsLeft)
-        actionRow.addView(styledButton("🌐 Mở Web eBay", "#D97706") { openEbay() }, btnParamsRight)
+        actionRow.addView(styledButton("🔍 Định Giá Tự Động", "#059669") { search() }, btnParamsLeft)
+        actionRow.addView(styledButton("🌐 Xem Trên eBay", "#D97706") { openEbay() }, btnParamsRight)
         card2.addView(actionRow)
 
         root.addView(card2, card2Params)
@@ -409,10 +409,12 @@ class MainActivity : ComponentActivity() {
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
-        EbayClient.fetchLastSoldWithWebView(this, effectiveQ, limit) { res ->
-            res.fold(
-                onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
-                onFailure = { e ->
+        Thread {
+            try {
+                val fetchRes = EbayClient.fetchLastSoldAuto(effectiveQ, limit)
+                runOnUiThread { showResult(fetchRes, rate, margin) }
+            } catch (e: Exception) {
+                runOnUiThread {
                     progress.visibility = View.GONE
                     resultCard.visibility = View.VISIBLE
                     resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
@@ -420,8 +422,8 @@ class MainActivity : ComponentActivity() {
                     copyPriceBtn.visibility = View.GONE
                     resultText.text = "❌ Lỗi tra giá: ${e.message}"
                 }
-            )
-        }
+            }
+        }.start()
     }
 
     private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
@@ -434,8 +436,8 @@ class MainActivity : ComponentActivity() {
             resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
             resultText.setTextColor(Color.parseColor("#92400E"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "⚠️ Không tìm thấy giao dịch khớp trên eBay.\n" +
-                "Mẹo: Rút gọn từ khóa (chỉ để Tên cầu thủ + Hãng + Năm) hoặc bấm 'Mở Web eBay'."
+            resultText.text = "⚠️ Không tìm thấy giao dịch khớp.\n" +
+                "Mẹo: Rút gọn từ khóa (chỉ để Tên cầu thủ + Hãng) rồi bấm lại."
             return
         }
 
@@ -445,21 +447,16 @@ class MainActivity : ComponentActivity() {
 
         val suggested = Pricing.suggestedVnd(stats.median, rate, margin)
         lastSuggestedPriceText = Pricing.vnd(suggested)
-        val sourceNote = if (fetchRes.isSoldData) {
-            "Dựa trên ${stats.total} giao dịch ĐÃ BÁN gần nhất (Last Sold)"
-        } else {
-            "Chưa có lịch sử bán — tham khảo ${stats.total} tin ĐANG RAO BÁN"
-        }
 
         resultText.text = buildString {
             append("💰 GIÁ GỢI Ý BÁN: ${Pricing.vnd(suggested)}\n\n")
             append("• Trung vị (Median): ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})\n")
             append("• Trung bình (Mean): ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})\n")
             append("• Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}\n")
-            append("• $sourceNote (dùng ${stats.used}/${stats.total} mẫu chuẩn)")
+            append("• Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu chuẩn)")
         }
 
-        salesBox.addView(label("Danh sách ${sales.size} giao dịch gần nhất (bấm để xem trên eBay):", 14f, true, "#111827"))
+        salesBox.addView(label("Danh sách ${sales.size} giao dịch gần nhất (bấm để xem chi tiết):", 14f, true, "#111827"))
 
         sales.forEachIndexed { index, s ->
             val itemCard = LinearLayout(this).apply {
@@ -472,7 +469,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            val dateInfo = if (s.date.isNotEmpty()) "  •  Bán ngày ${s.date}" else "  •  Đang rao bán"
+            val dateInfo = if (s.date.isNotEmpty()) "  •  ${s.date}" else ""
             val priceLine = TextView(this).apply {
                 text = "#${index + 1}  ${Pricing.usd(s.priceUsd)} (≈ ${Pricing.vnd(s.priceUsd * rate)})$dateInfo"
                 textSize = 14f

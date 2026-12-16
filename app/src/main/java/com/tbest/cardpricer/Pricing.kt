@@ -83,7 +83,6 @@ object QueryBuilder {
     )
 
     fun fromOcr(rawText: String): String {
-        // Sửa lỗi OCR phổ biến trên logo hãng thẻ và chữ dọc
         val text = rawText
             .replace("0ONRUSS", "DONRUSS", ignoreCase = true)
             .replace("O0NRUSS", "DONRUSS", ignoreCase = true)
@@ -95,7 +94,6 @@ object QueryBuilder {
         val lower = text.lowercase(Locale.ROOT)
         val resultTokens = LinkedHashSet<String>()
 
-        // Nếu thấy dấu hiệu thẻ Match Attax (có chữ SKILL STAR hoặc chỉ số PASS/SHOOT/TACKLE) thì tự thêm "match attax"
         if (lower.contains("skill star") || (lower.contains("tackle") && lower.contains("shoot"))) {
             resultTokens.add("match attax")
         }
