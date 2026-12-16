@@ -1,21 +1,28 @@
 package com.tbest.cardpricer
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import org.json.JSONArray
 import org.jsoup.Jsoup
 import java.net.URLEncoder
 
 data class FetchResult(
     val sales: List<Sale>,
-    val isSoldData: Boolean
+    val isSoldData: Boolean,
+    val sourceName: String = "eBay"
 )
 
 object EbayClient {
@@ -29,9 +36,6 @@ object EbayClient {
         }
     }
 
-    /**
-     * Dùng WebView Chromium thật của Android chạy ngầm để tải eBay, tránh lỗi HTTP 403.
-     */
     @SuppressLint("SetJavaScriptEnabled")
     fun fetchLastSoldWithWebView(
         context: Context,
@@ -41,17 +45,16 @@ object EbayClient {
     ) {
         val mainHandler = Handler(Looper.getMainLooper())
         mainHandler.post {
-            loadPageInWebView(context, searchUrl(query, soldOnly = true), limit) { soldRes ->
+            loadPageInWebView(context, searchUrl(query, soldOnly = true), limit, allowInteractiveCaptcha = true) { soldRes ->
                 soldRes.fold(
                     onSuccess = { soldList ->
                         if (soldList.isNotEmpty()) {
-                            onResult(Result.success(FetchResult(soldList, isSoldData = true)))
+                            onResult(Result.success(FetchResult(soldList, isSoldData = true, sourceName = "eBay (Đã bán)")))
                         } else {
-                            // Nếu chưa có giao dịch đã bán -> fallback sang tin đang rao bán
-                            loadPageInWebView(context, searchUrl(query, soldOnly = false), limit) { activeRes ->
+                            loadPageInWebView(context, searchUrl(query, soldOnly = false), limit, allowInteractiveCaptcha = false) { activeRes ->
                                 activeRes.fold(
                                     onSuccess = { activeList ->
-                                        onResult(Result.success(FetchResult(activeList, isSoldData = false)))
+                                        onResult(Result.success(FetchResult(activeList, isSoldData = false, sourceName = "eBay (Đang rao bán)")))
                                     },
                                     onFailure = { err -> onResult(Result.failure(err)) }
                                 )
@@ -69,22 +72,23 @@ object EbayClient {
         context: Context,
         url: String,
         limit: Int,
+        allowInteractiveCaptcha: Boolean,
         callback: (Result<List<Sale>>) -> Unit
     ) {
         var finished = false
-        val webView = WebView(context.applicationContext)
+        var captchaDialog: Dialog? = null
+        var checkCount = 0
+
+        val webView = WebView(context)
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
         cookieManager.setAcceptThirdPartyCookies(webView, true)
 
+        // Giữ nguyên User-Agent gốc của hệ thống để khớp hoàn toàn với dấu vân tay TLS của Chrome/Android
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            loadsImagesAutomatically = false
-            blockNetworkImage = true
             cacheMode = WebSettings.LOAD_DEFAULT
-            userAgentString =
-                "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
         }
 
         val handler = Handler(Looper.getMainLooper())
@@ -94,45 +98,104 @@ object EbayClient {
             finished = true
             handler.removeCallbacksAndMessages(null)
             try {
+                cookieManager.flush()
+                captchaDialog?.dismiss()
+                (webView.parent as? ViewGroup)?.removeView(webView)
                 webView.stopLoading()
                 webView.destroy()
             } catch (_: Exception) {}
             callback(res)
         }
 
-        // Timeout 22 giây đề phòng mạng chậm
-        handler.postDelayed({
-            cleanupAndReturn(Result.failure(RuntimeException("Quá thời gian tải dữ liệu từ eBay. Hãy kiểm tra mạng hoặc bấm 'Mở Web eBay'.")))
-        }, 22000)
+        fun showCaptchaPopup() {
+            if (captchaDialog != null || !allowInteractiveCaptcha) return
+            try {
+                val dlg = Dialog(context)
+                val container = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(24, 24, 24, 24)
+                }
+                val header = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val title = TextView(context).apply {
+                    text = "eBay yêu cầu xác minh (tích vào ô vuông bên dưới, app sẽ tự động lấy giá ngay sau khi xong):"
+                    textSize = 13f
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val closeBtn = Button(context).apply {
+                    text = "Đóng"
+                    setOnClickListener {
+                        cleanupAndReturn(Result.failure(RuntimeException("Đã hủy xác minh eBay. Bạn có thể bấm 'Mở Web eBay' để xem trực tiếp.")))
+                    }
+                }
+                header.addView(title)
+                header.addView(closeBtn)
+                container.addView(header)
+
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                container.addView(webView, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1100
+                ))
+
+                dlg.setContentView(container)
+                dlg.setCancelable(false)
+                dlg.show()
+                captchaDialog = dlg
+            } catch (_: Exception) {}
+        }
+
+        // Vòng lặp kiểm tra mỗi 1.5 giây xem trang đã vượt qua JS challenge / Captcha và có dữ liệu chưa
+        val pollRunnable = object : Runnable {
+            override fun run() {
+                if (finished) return
+                checkCount++
+                // Nếu đang hiện Captcha cho người dùng bấm thì cho tối đa 60 giây, ngược lại 20 giây
+                val maxChecks = if (captchaDialog != null) 40 else 14
+                if (checkCount > maxChecks) {
+                    cleanupAndReturn(Result.failure(RuntimeException("Hết thời gian chờ eBay phản hồi. Hãy thử lại hoặc bấm 'Mở Web eBay'.")))
+                    return
+                }
+
+                webView.evaluateJavascript("document.documentElement.outerHTML") { rawJson ->
+                    if (finished) return@evaluateJavascript
+                    try {
+                        val html = decodeJsString(rawJson)
+                        val isChallenge = html.contains("Pardon Our Interruption", true) ||
+                            html.contains("Checking your browser", true) ||
+                            html.contains("captcha", true)
+
+                        if (isChallenge) {
+                            // Đợi 2 lần poll (3 giây) xem JS của eBay có tự giải challenge không; nếu không thì bật popup cho người dùng tích 1 cái
+                            if (checkCount >= 3) {
+                                showCaptchaPopup()
+                            }
+                            handler.postDelayed(this, 1500)
+                            return@evaluateJavascript
+                        }
+
+                        val parsed = parse(html)
+                        if (parsed.isNotEmpty() || html.contains("srp-results", true) || html.contains("No exact matches found", true)) {
+                            cleanupAndReturn(Result.success(parsed.take(limit)))
+                        } else {
+                            handler.postDelayed(this, 1500)
+                        }
+                    } catch (_: Exception) {
+                        handler.postDelayed(this, 1500)
+                    }
+                }
+            }
+        }
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 return false
             }
-
-            override fun onPageFinished(view: WebView?, loadedUrl: String?) {
-                if (finished) return
-                // Chờ 1.2 giây để JS của eBay render xong danh sách giá
-                handler.postDelayed({
-                    if (finished) return@postDelayed
-                    webView.evaluateJavascript("document.documentElement.outerHTML") { rawJson ->
-                        try {
-                            val html = decodeJsString(rawJson)
-                            if (html.contains("Pardon Our Interruption", true) || html.contains("Checking your browser", true)) {
-                                cleanupAndReturn(Result.failure(RuntimeException("eBay yêu cầu xác minh trình duyệt (Captcha). Hãy bấm nút 'Mở Web eBay' để xem trực tiếp.")))
-                                return@evaluateJavascript
-                            }
-                            val parsed = parse(html).take(limit)
-                            cleanupAndReturn(Result.success(parsed))
-                        } catch (e: Exception) {
-                            cleanupAndReturn(Result.failure(e))
-                        }
-                    }
-                }, 1200)
-            }
         }
 
         webView.loadUrl(url)
+        handler.postDelayed(pollRunnable, 2000)
     }
 
     private fun decodeJsString(jsResult: String?): String {

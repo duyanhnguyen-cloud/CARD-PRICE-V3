@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         queryInput = EditText(this).apply {
-            hint = "VD: donruss road to world cup lionel messi"
+            hint = "VD: match attax skill star lionel messi"
             inputType = InputType.TYPE_CLASS_TEXT
             textSize = 15f
             background = roundedBg("#F9FAFB", "#D1D5DB", 8)

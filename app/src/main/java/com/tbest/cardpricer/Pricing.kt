@@ -68,7 +68,8 @@ object QueryBuilder {
         "match attax", "museum", "chrome", "donruss", "mosaic", "optic",
         "merlin", "finest", "stadium club", "immaculate", "national treasures",
         "obsidian", "spectra", "impeccable", "noir", "megacracks", "score",
-        "upper deck", "pokemon", "yugioh", "one piece", "road to world cup"
+        "upper deck", "pokemon", "yugioh", "one piece", "road to world cup",
+        "skill star", "man of the match", "hat-trick hero", "100 club"
     )
 
     private val noiseWords = setOf(
@@ -77,18 +78,27 @@ object QueryBuilder {
         "printed", "italy", "usa", "china", "manufactured", "distributed",
         "uefa", "fifa", "champions", "league", "premier", "laliga", "serie",
         "bundesliga", "att", "def", "mid", "gk", "fw", "st", "cb", "lb", "rb", "cm", "cam", "lw", "rw",
-        "power", "control", "speed", "total", "rating", "rookie", "rc", "limited", "edition"
+        "power", "control", "speed", "sped", "total", "rating", "rookie", "rc", "limited", "edition",
+        "pass", "skil", "skill", "shoot", "tackle", "defence", "attack", "super", "rakuten", "qatar", "fly", "emirates"
     )
 
     fun fromOcr(rawText: String): String {
-        // Sửa lỗi OCR phổ biến trên logo thẻ (vd: 0ONRUSS -> DONRUSS)
+        // Sửa lỗi OCR phổ biến trên logo hãng thẻ và chữ dọc
         val text = rawText
             .replace("0ONRUSS", "DONRUSS", ignoreCase = true)
             .replace("O0NRUSS", "DONRUSS", ignoreCase = true)
             .replace("PR1ZM", "PRIZM", ignoreCase = true)
+            .replace("SMLLSTAR", "SKILL STAR", ignoreCase = true)
+            .replace("SK1LL", "SKILL", ignoreCase = true)
+            .replace("ISSW", "MESSI", ignoreCase = true)
 
         val lower = text.lowercase(Locale.ROOT)
         val resultTokens = LinkedHashSet<String>()
+
+        // Nếu thấy dấu hiệu thẻ Match Attax (có chữ SKILL STAR hoặc chỉ số PASS/SHOOT/TACKLE) thì tự thêm "match attax"
+        if (lower.contains("skill star") || (lower.contains("tackle") && lower.contains("shoot"))) {
+            resultTokens.add("match attax")
+        }
 
         val yearMatch = Regex("\\b(199\\d|20[0-2]\\d)(?:[-/]\\d{2,4})?\\b").find(text)
         if (yearMatch != null) {
@@ -108,7 +118,7 @@ object QueryBuilder {
                 words.add(w)
             }
         }
-        words.take(5).forEach { resultTokens.add(it) }
+        words.take(4).forEach { resultTokens.add(it) }
 
         val numberMatch = Regex("(?:No\\.?|#|№)\\s*([A-Za-z0-9-]{1,8})").find(text)
         if (numberMatch != null) {
