@@ -60,7 +60,7 @@ object Pricing {
     fun vnd(x: Double): String =
         NumberFormat.getInstance(Locale("vi", "VN")).format(Math.round(x)) + "đ"
 
-    fun usd(x: Double): String = String.format(Locale.US, "\$%.2f", x)
+    fun usd(x: Double): String = String.format(Locale.US, "$%.2f", x)
 }
 
 object QueryBuilder {
@@ -85,7 +85,7 @@ object QueryBuilder {
         val lower = text.lowercase(Locale.ROOT)
         val resultTokens = LinkedHashSet<String>()
 
-        val yearMatch = Regex("\b(199\d|20[0-2]\d)(?:[-/]\d{2,4})?\b").find(text)
+        val yearMatch = Regex("\\b(199\\d|20[0-2]\\d)(?:[-/]\\d{2,4})?\\b").find(text)
         if (yearMatch != null) {
             resultTokens.add(yearMatch.groupValues[1])
         }
@@ -97,15 +97,15 @@ object QueryBuilder {
         }
 
         val words = LinkedHashSet<String>()
-        Regex("[\p{L}][\p{L}'.-]{2,}").findAll(text).forEach { m ->
-            val w = m.value.trim('.', '-', ''').lowercase(Locale.ROOT)
+        Regex("[\\p{L}][\\p{L}'.-]{2,}").findAll(text).forEach { m ->
+            val w = m.value.trim('.', '-', '\'').lowercase(Locale.ROOT)
             if (w.length >= 3 && w !in noiseWords && knownSets.none { it.contains(w) }) {
                 words.add(w)
             }
         }
         words.take(5).forEach { resultTokens.add(it) }
 
-        val numberMatch = Regex("(?:No\.?|#|№)\s*([A-Za-z0-9-]{1,8})").find(text)
+        val numberMatch = Regex("(?:No\\.?|#|№)\\s*([A-Za-z0-9-]{1,8})").find(text)
         if (numberMatch != null) {
             val num = numberMatch.groupValues[1]
             if (num.any { it.isDigit() }) {

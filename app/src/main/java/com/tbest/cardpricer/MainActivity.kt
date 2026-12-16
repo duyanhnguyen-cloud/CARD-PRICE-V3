@@ -340,8 +340,7 @@ class MainActivity : ComponentActivity() {
                 ocrLabel.text = if (text.isBlank()) {
                     "⚠️ Không nhận diện được chữ trên ảnh. Hãy nhập tên thẻ thủ công bên dưới."
                 } else {
-                    "✅ Đã quét: " + text.replace("
-", " · ").take(180)
+                    "✅ Đã quét: " + text.replace("\n", " · ").take(180)
                 }
             }
             .addOnFailureListener { e ->
@@ -415,7 +414,7 @@ class MainActivity : ComponentActivity() {
         Thread {
             try {
                 val fetchRes = EbayClient.fetchLastSold(effectiveQ, limit)
-                runOnUiThread { showResult(fetchRes, rate, margin, limit) }
+                runOnUiThread { showResult(fetchRes, rate, margin) }
             } catch (e: Exception) {
                 runOnUiThread {
                     progress.visibility = View.GONE
@@ -429,7 +428,7 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double, limit: Int) {
+    private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
         progress.visibility = View.GONE
         resultCard.visibility = View.VISIBLE
 
@@ -439,8 +438,7 @@ class MainActivity : ComponentActivity() {
             resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
             resultText.setTextColor(Color.parseColor("#92400E"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "⚠️ Không tìm thấy giao dịch khớp trên eBay.
-" +
+            resultText.text = "⚠️ Không tìm thấy giao dịch khớp trên eBay.\n" +
                 "Mẹo: Rút gọn từ khóa (chỉ để Tên cầu thủ + Hãng + Năm) hoặc bấm 'Mở Web eBay'."
             return
         }
@@ -458,15 +456,10 @@ class MainActivity : ComponentActivity() {
         }
 
         resultText.text = buildString {
-            append("💰 GIÁ GỢI Ý BÁN: ${Pricing.vnd(suggested)}
-
-")
-            append("• Trung vị (Median): ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})
-")
-            append("• Trung bình (Mean): ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})
-")
-            append("• Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}
-")
+            append("💰 GIÁ GỢI Ý BÁN: ${Pricing.vnd(suggested)}\n\n")
+            append("• Trung vị (Median): ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})\n")
+            append("• Trung bình (Mean): ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})\n")
+            append("• Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}\n")
             append("• $sourceNote (dùng ${stats.used}/${stats.total} mẫu chuẩn)")
         }
 

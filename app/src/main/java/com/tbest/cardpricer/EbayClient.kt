@@ -66,8 +66,8 @@ object EbayClient {
     fun parse(html: String): List<Sale> {
         val doc = Jsoup.parse(html, "https://www.ebay.com/")
         val items = doc.select("li.s-item, li.s-card, div.s-item__wrapper")
-        val soldRegex = Regex("Sold\s+([A-Z][a-z]{2}\s+\d{1,2},\s+\d{4})")
-        val priceRegex = Regex("\\$\s?([0-9][0-9,]*\.?[0-9]*)")
+        val soldRegex = Regex("Sold\\s+([A-Z][a-z]{2}\\s+\\d{1,2},\\s+\\d{4})")
+        val priceRegex = Regex("\\$\\s?([0-9][0-9,]*\\.?[0-9]*)")
         val out = ArrayList<Sale>()
         val seenUrls = HashSet<String>()
 
