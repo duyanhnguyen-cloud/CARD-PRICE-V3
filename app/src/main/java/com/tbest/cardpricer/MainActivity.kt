@@ -20,7 +20,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -36,23 +35,22 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
-import java.io.FileOutputStream
-import java.net.URLEncoder
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var preview: ImageView
-    private lateinit var lensBtn: Button
+    private lateinit var visualScanBtn: Button
+    private lateinit var visualResultsBox: LinearLayout
     private lateinit var ocrLabel: TextView
     private lateinit var queryInput: EditText
-    private lateinit var apiKeyInput: EditText
     private lateinit var rateInput: EditText
     private lateinit var marginInput: EditText
-    private lateinit var excludeGradedCheck: CheckBox
     private lateinit var limitGroup: RadioGroup
     private lateinit var radio5: RadioButton
     private lateinit var radio10: RadioButton
@@ -125,10 +123,10 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(16), dp(20), dp(16), dp(28))
         }
 
-        root.addView(label("Định Giá Thẻ eBay (ScraperAPI)", 21f, true, "#111827"))
-        root.addView(label("Chụp ảnh thẻ → Quét tên hoặc Google Lens → Cào trực tiếp 5–10 giao dịch đã bán gần nhất từ eBay.com", 13f, false, "#4B5563"))
+        root.addView(label("Định Giá Thẻ Tự Động", 21f, true, "#111827"))
+        root.addView(label("Chụp ảnh thẻ → Nhận diện hình ảnh & chữ trong app → Định giá theo 5–10 Last Sold từ Bot eBay", 13f, false, "#4B5563"))
 
-        // Card 1: Camera, Ảnh & Google Lens
+        // Khối 1: Camera & Nhận diện hình ảnh trực tiếp trong app
         val card1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#FFFFFF", "#E5E7EB", 14)
@@ -156,20 +154,28 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
 
-        lensBtn = styledButton("👁️ Quét Hình Ảnh Thẻ (Google Lens)", "#7C3AED") {
-            searchByImageWithLens()
+        visualScanBtn = styledButton("👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)", "#7C3AED") {
+            runInAppVisualRecognition()
         }.apply {
             visibility = View.GONE
         }
-        card1.addView(lensBtn, LinearLayout.LayoutParams(
+        card1.addView(visualScanBtn, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(8) })
 
-        ocrLabel = label("Bấm 'Chụp ảnh thẻ' để quét chữ & hình ảnh tự động.", 13f, false, "#6B7280")
+        visualResultsBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        card1.addView(visualResultsBox, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(6) })
+
+        ocrLabel = label("Bấm 'Chụp ảnh thẻ' để nhận diện tự động.", 13f, false, "#6B7280")
         card1.addView(ocrLabel)
         root.addView(card1, card1Params)
 
-        // Card 2: Tìm kiếm & Cấu hình ScraperAPI
+        // Khối 2: Từ khóa & Định giá
         val card2 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#FFFFFF", "#E5E7EB", 14)
@@ -179,7 +185,7 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(12) }
 
-        card2.addView(label("Từ khóa tìm kiếm thẻ:", 13f, true))
+        card2.addView(label("Tên thẻ / Từ khóa định giá:", 13f, true))
 
         val queryRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -200,38 +206,16 @@ class MainActivity : ComponentActivity() {
         queryRow.addView(clearBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         card2.addView(queryRow)
 
-        // Cấu hình ScraperAPI Key
-        card2.addView(label("ScraperAPI Key (để cào trực tiếp 100% eBay Last Sold không Captcha):", 13f, true, "#1D4ED8"))
-        val apiRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        apiKeyInput = EditText(this).apply {
-            hint = "Dán ScraperAPI Key miễn phí vào đây..."
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            textSize = 13f
-            background = roundedBg("#EFF6FF", "#93C5FD", 8)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setText(prefs.getString("scraper_api_key", ""))
-        }
-        val getKeyBtn = styledButton("Lấy Key", "#1D4ED8") {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dashboard.scraperapi.com/signup")))
-        }
-        apiRow.addView(apiKeyInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        apiRow.addView(getKeyBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        card2.addView(apiRow)
-
-        card2.addView(label("Số giao dịch đã bán gần nhất (Last Sold) dùng để định giá:", 13f, true))
         limitGroup = RadioGroup(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
         radio5 = RadioButton(this).apply {
-            text = "5 giao dịch gần nhất"
+            text = "5 Last Sold gần nhất"
             textSize = 13f
             id = View.generateViewId()
         }
         radio10 = RadioButton(this).apply {
-            text = "10 giao dịch gần nhất"
+            text = "10 Last Sold gần nhất"
             textSize = 13f
             id = View.generateViewId()
         }
@@ -241,18 +225,10 @@ class MainActivity : ComponentActivity() {
         if (savedLimit == 5) radio5.isChecked = true else radio10.isChecked = true
         card2.addView(limitGroup)
 
-        excludeGradedCheck = CheckBox(this).apply {
-            text = "Bỏ qua thẻ đã chấm điểm (PSA, BGS, SGC, CGC)"
-            textSize = 13f
-            setTextColor(Color.parseColor("#374151"))
-            isChecked = prefs.getBoolean("exclude_graded", true)
-        }
-        card2.addView(excludeGradedCheck)
-
         card2.addView(label("Tỷ giá USD→VNĐ & % Lợi nhuận cộng thêm:", 13f, true))
         val settingsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         rateInput = EditText(this).apply {
-            hint = "Tỷ giá (VD: 26000)"
+            hint = "Tỷ giá (26000)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 14f
             background = roundedBg("#F9FAFB", "#D1D5DB", 8)
@@ -260,7 +236,7 @@ class MainActivity : ComponentActivity() {
             setText(prefs.getString("rate", "26000"))
         }
         marginInput = EditText(this).apply {
-            hint = "Lợi nhuận % (VD: 20)"
+            hint = "Lợi nhuận % (20)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 14f
             background = roundedBg("#F9FAFB", "#D1D5DB", 8)
@@ -271,13 +247,10 @@ class MainActivity : ComponentActivity() {
         settingsRow.addView(marginInput, btnParamsRight)
         card2.addView(settingsRow)
 
-        val actionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(12), 0, 0)
-        }
-        actionRow.addView(styledButton("🔍 Cào Giá eBay Ngay", "#059669") { search() }, btnParamsLeft)
-        actionRow.addView(styledButton("🌐 Xem Trên eBay", "#D97706") { openEbay() }, btnParamsRight)
-        card2.addView(actionRow)
+        val searchBtn = styledButton("🔍 Định Giá Ngay", "#059669") { search() }
+        card2.addView(searchBtn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) })
 
         root.addView(card2, card2Params)
 
@@ -324,8 +297,6 @@ class MainActivity : ComponentActivity() {
         return scroll
     }
 
-    // ---------- Camera & Hình ảnh ----------
-
     private fun launchCamera() {
         val perm = Manifest.permission.CAMERA
         if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
@@ -348,7 +319,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleImage(uri: Uri) {
-        ocrLabel.text = "⏳ Đang trích xuất chữ từ ảnh thẻ..."
+        ocrLabel.text = "⏳ Đang phân tích ảnh thẻ..."
+        visualResultsBox.removeAllViews()
+        visualResultsBox.visibility = View.GONE
         Thread {
             val bmp = try { loadBitmap(uri) } catch (e: Exception) { null }
             runOnUiThread {
@@ -359,13 +332,13 @@ class MainActivity : ComponentActivity() {
                 currentBitmap = bmp
                 preview.visibility = View.VISIBLE
                 preview.setImageBitmap(bmp)
-                lensBtn.visibility = View.VISIBLE
-                runOcr(bmp)
+                visualScanBtn.visibility = View.VISIBLE
+                runOcrAndAutoPrice(bmp)
             }
         }.start()
     }
 
-    private fun runOcr(bmp: Bitmap) {
+    private fun runOcrAndAutoPrice(bmp: Bitmap) {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bmp, 0))
             .addOnSuccessListener { result ->
@@ -373,70 +346,93 @@ class MainActivity : ComponentActivity() {
                 val query = QueryBuilder.fromOcr(text)
                 if (query.isNotBlank()) {
                     queryInput.setText(query)
-                }
-                ocrLabel.text = if (text.isBlank()) {
-                    "⚠️ Không nhận diện được chữ trên ảnh. Hãy bấm 'Quét Hình Ảnh Thẻ (Google Lens)' ở trên!"
+                    ocrLabel.text = "✅ Đã nhận diện chữ: " + text.replace("\n", " · ").take(140)
+                    search()
                 } else {
-                    "✅ Đã quét: " + text.replace("\n", " · ").take(180)
+                    ocrLabel.text = "⚠️ Ít chữ trên ảnh — đang tự động nhận diện bằng hình ảnh..."
+                    runInAppVisualRecognition()
                 }
             }
-            .addOnFailureListener { e ->
-                ocrLabel.text = "❌ Lỗi nhận diện chữ: ${e.message}"
+            .addOnFailureListener {
+                runInAppVisualRecognition()
             }
     }
 
-    private fun searchByImageWithLens() {
+    private fun runInAppVisualRecognition() {
         val bmp = currentBitmap
         if (bmp == null) {
             toast("Vui lòng chụp hoặc chọn ảnh thẻ trước")
             return
         }
 
-        try {
-            val dir = File(cacheDir, "images").apply { mkdirs() }
-            val shareFile = File(dir, "lens_query.jpg")
-            FileOutputStream(shareFile).use { out ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)
-            }
-            val contentUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", shareFile)
+        visualScanBtn.isEnabled = false
+        visualScanBtn.text = "⏳ Đang quét & nhận diện hình ảnh thẻ..."
+        visualResultsBox.removeAllViews()
+        visualResultsBox.visibility = View.VISIBLE
+        visualResultsBox.addView(label("⏳ Đang đối chiếu hình ảnh thẻ...", 13f, false, "#6D28D9"))
 
-            val lensPackages = listOf("com.google.ar.lens", "com.google.android.googlequicksearchbox")
-            for (pkg in lensPackages) {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "image/jpeg"
-                    putExtra(Intent.EXTRA_STREAM, contentUri)
-                    setPackage(pkg)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                if (intent.resolveActivity(packageManager) != null) {
-                    startActivity(intent)
-                    return
-                }
+        val labeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+        val localTags = ArrayList<String>()
+        labeler.process(InputImage.fromBitmap(bmp, 0))
+            .addOnSuccessListener { labels ->
+                labels.take(4).forEach { localTags.add(it.text) }
             }
-            uploadAndOpenWebLens(bmp)
-        } catch (_: Exception) {
-            uploadAndOpenWebLens(bmp)
+
+        EbayClient.identifyCardByImageInApp(bmp) { res ->
+            visualScanBtn.isEnabled = true
+            visualScanBtn.text = "👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)"
+            visualResultsBox.removeAllViews()
+
+            res.fold(
+                onSuccess = { matches ->
+                    if (matches.isEmpty()) {
+                        val tagHint = if (localTags.isNotEmpty()) " (${localTags.joinToString(", ")})" else ""
+                        visualResultsBox.addView(label(
+                            "Không tìm thấy mẫu thẻ trùng khớp hình ảnh$tagHint. Bạn có thể gõ tên thẻ vào ô bên dưới.",
+                            13f, false, "#92400E"
+                        ))
+                        return@fold
+                    }
+
+                    visualResultsBox.addView(label("🎯 Kết quả nhận diện hình ảnh (bấm vào thẻ đúng để định giá ngay):", 13f, true, "#5B21B6"))
+                    matches.forEach { m ->
+                        val cardItem = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            background = roundedBg("#F5F3FF", "#C4B5FD", 8)
+                            setPadding(dp(10), dp(8), dp(10), dp(8))
+                            setOnClickListener {
+                                val cleanName = m.title
+                                    .replace(Regex("""\$\s?[0-9.,]+"""), "")
+                                    .replace(Regex("""\b(PSA|BGS|SGC|CGC)\s*\d+(\.\d+)?""", RegexOption.IGNORE_CASE), "")
+                                    .trim()
+                                queryInput.setText(cleanName)
+                                search()
+                            }
+                        }
+                        val titleTv = TextView(this).apply {
+                            text = "• ${m.title}"
+                            textSize = 13f
+                            setTypeface(typeface, Typeface.BOLD)
+                            setTextColor(Color.parseColor("#4C1D95"))
+                        }
+                        val subTv = TextView(this).apply {
+                            val hint = if (m.priceHint.isNotEmpty()) "  •  Giá tham khảo: ${m.priceHint}" else ""
+                            text = "Nguồn: ${m.source}$hint  (Bấm để định giá)"
+                            textSize = 12f
+                            setTextColor(Color.parseColor("#6D28D9"))
+                        }
+                        cardItem.addView(titleTv)
+                        cardItem.addView(subTv)
+                        visualResultsBox.addView(cardItem, LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(4) })
+                    }
+                },
+                onFailure = { err ->
+                    visualResultsBox.addView(label("❌ Không nhận diện được hình ảnh: ${err.message}", 13f, false, "#991B1B"))
+                }
+            )
         }
-    }
-
-    private fun uploadAndOpenWebLens(bmp: Bitmap) {
-        toast("Đang tải ảnh lên Google Lens để nhận diện thẻ...")
-        progress.visibility = View.VISIBLE
-        Thread {
-            try {
-                val imageUrl = EbayClient.uploadImageForLens(bmp)
-                val lensWebUrl = "https://lens.google.com/uploadbyurl?url=" + URLEncoder.encode(imageUrl, "UTF-8")
-                runOnUiThread {
-                    progress.visibility = View.GONE
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lensWebUrl)))
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    progress.visibility = View.GONE
-                    toast("Lỗi mở Google Lens: ${e.message}")
-                }
-            }
-        }.start()
     }
 
     private fun loadBitmap(uri: Uri): Bitmap? {
@@ -467,38 +463,16 @@ class MainActivity : ComponentActivity() {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
     }
 
-    // ---------- Tra giá tự động ----------
-
-    private fun buildEffectiveQuery(): String {
-        val raw = queryInput.text.toString().trim()
-        if (raw.isEmpty()) return ""
-        return if (excludeGradedCheck.isChecked && !raw.contains("-PSA", true)) {
-            "$raw -PSA -BGS -SGC -CGC"
-        } else {
-            raw
-        }
-    }
-
-    private fun openEbay() {
-        val q = buildEffectiveQuery()
-        if (q.isEmpty()) { toast("Vui lòng nhập tên thẻ cần tra trước"); return }
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EbayClient.searchUrl(q, soldOnly = true))))
-    }
-
     private fun search() {
         val rawQ = queryInput.text.toString().trim()
         if (rawQ.isEmpty()) { toast("Vui lòng chụp ảnh hoặc nhập tên thẻ trước"); return }
-        val effectiveQ = buildEffectiveQuery()
         val limit = if (radio5.isChecked) 5 else 10
-        val apiKey = apiKeyInput.text.toString().trim()
 
         val rate = rateInput.text.toString().toDoubleOrNull() ?: 26000.0
         val margin = marginInput.text.toString().toDoubleOrNull() ?: 0.0
         prefs.edit()
             .putString("rate", rate.toString())
             .putString("margin", margin.toString())
-            .putString("scraper_api_key", apiKey)
-            .putBoolean("exclude_graded", excludeGradedCheck.isChecked)
             .putInt("sold_limit", limit)
             .apply()
 
@@ -506,7 +480,7 @@ class MainActivity : ComponentActivity() {
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
-        EbayClient.fetchLastSold(effectiveQ, limit, apiKey) { res ->
+        EbayClient.fetchLastSoldAuto(rawQ, limit) { res ->
             res.fold(
                 onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
                 onFailure = { e ->
@@ -515,7 +489,7 @@ class MainActivity : ComponentActivity() {
                     resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
                     resultText.setTextColor(Color.parseColor("#991B1B"))
                     copyPriceBtn.visibility = View.GONE
-                    resultText.text = "❌ Lỗi tra giá: ${e.message}"
+                    resultText.text = "❌ ${e.message}"
                 }
             )
         }
@@ -531,8 +505,7 @@ class MainActivity : ComponentActivity() {
             resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
             resultText.setTextColor(Color.parseColor("#92400E"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "⚠️ Không tìm thấy giao dịch khớp trên eBay.\n" +
-                "Mẹo: Rút gọn từ khóa hoặc bấm '👁️ Quét Hình Ảnh Thẻ (Google Lens)'!"
+            resultText.text = "⚠️ Không tìm thấy giao dịch khớp. Hãy bấm '👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)' ở trên!"
             return
         }
 
@@ -551,7 +524,7 @@ class MainActivity : ComponentActivity() {
             append("• Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu chuẩn)")
         }
 
-        salesBox.addView(label("Danh sách ${sales.size} giao dịch gần nhất (bấm để xem trên eBay):", 14f, true, "#111827"))
+        salesBox.addView(label("Danh sách ${sales.size} giao dịch đã bán gần nhất:", 14f, true, "#111827"))
 
         sales.forEachIndexed { index, s ->
             val itemCard = LinearLayout(this).apply {

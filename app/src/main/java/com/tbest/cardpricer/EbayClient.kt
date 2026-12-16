@@ -8,10 +8,19 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import org.jsoup.Jsoup
 import java.io.ByteArrayOutputStream
 import java.net.URLEncoder
+import java.util.Locale
 import java.util.concurrent.TimeUnit
+
+data class VisualMatch(
+    val title: String,
+    val priceHint: String,
+    val source: String,
+    val url: String
+)
 
 data class FetchResult(
     val sales: List<Sale>,
@@ -21,10 +30,13 @@ data class FetchResult(
 
 object EbayClient {
 
-    // ScraperAPI cần timeout 35-45 giây vì máy chủ proxy cần xoay IP sạch và tải trang eBay
+    // Đường dẫn dữ liệu JSON tự động cập nhật hàng giờ từ Bot GitHub của bạn
+    private const val BOT_JSON_URL =
+        "https://raw.githubusercontent.com/duyanhnguyen-cloud/CARD-PRICE-V3/main/latest_prices.json"
+
     private val http = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
@@ -32,27 +44,31 @@ object EbayClient {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Chrome/128.0.0.0 Safari/537.36"
 
-    fun searchUrl(query: String, soldOnly: Boolean = true): String {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        return if (soldOnly) {
-            "https://www.ebay.com/sch/i.html?_nkw=$encoded&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13"
-        } else {
-            "https://www.ebay.com/sch/i.html?_nkw=$encoded&_ipg=60&_sop=15"
-        }
+    fun identifyCardByImageInApp(
+        bmp: Bitmap,
+        onResult: (Result<List<VisualMatch>>) -> Unit
+    ) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        Thread {
+            try {
+                val imageUrl = uploadTempImage(bmp)
+                val matches = queryVisualMatches(imageUrl)
+                mainHandler.post { onResult(Result.success(matches)) }
+            } catch (e: Exception) {
+                mainHandler.post { onResult(Result.failure(e)) }
+            }
+        }.start()
     }
 
-    /**
-     * Tải ảnh thẻ lên máy chủ tạm để mở Google Lens Web nếu máy không có sẵn app Google Lens.
-     */
-    fun uploadImageForLens(bmp: Bitmap): String {
+    private fun uploadTempImage(bmp: Bitmap): String {
         val stream = ByteArrayOutputStream()
-        val scaled = if (maxOf(bmp.width, bmp.height) > 1200) {
-            val ratio = 1200.0 / maxOf(bmp.width, bmp.height)
+        val scaled = if (maxOf(bmp.width, bmp.height) > 1000) {
+            val ratio = 1000.0 / maxOf(bmp.width, bmp.height)
             Bitmap.createScaledBitmap(bmp, (bmp.width * ratio).toInt(), (bmp.height * ratio).toInt(), true)
         } else {
             bmp
         }
-        scaled.compress(Bitmap.CompressFormat.JPEG, 85, stream)
+        scaled.compress(Bitmap.CompressFormat.JPEG, 82, stream)
         val bytes = stream.toByteArray()
 
         try {
@@ -83,147 +99,199 @@ object EbayClient {
             .header("User-Agent", UA)
             .build()
         val url2 = http.newCall(req2).execute().use { resp ->
-            if (!resp.isSuccessful) throw RuntimeException("Không thể tải ảnh lên máy chủ nhận diện (HTTP ${resp.code})")
+            if (!resp.isSuccessful) throw RuntimeException("Lỗi kết nối máy chủ nhận diện ảnh (HTTP ${resp.code})")
             resp.body?.string()?.trim() ?: ""
         }
-        if (!url2.startsWith("http")) throw RuntimeException("Máy chủ ảnh không trả về liên kết hợp lệ.")
+        if (!url2.startsWith("http")) throw RuntimeException("Không nhận được phản hồi từ máy chủ ảnh.")
         return url2
     }
 
+    private fun queryVisualMatches(imageUrl: String): List<VisualMatch> {
+        val out = ArrayList<VisualMatch>()
+        val seen = HashSet<String>()
+        val encodedUrl = URLEncoder.encode(imageUrl, "UTF-8")
+        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
+
+        val endpoints = listOf(
+            "https://yandex.com/images/search?rpt=imageview&url=$encodedUrl",
+            "https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&q=imgurl:$encodedUrl"
+        )
+
+        for (endpoint in endpoints) {
+            try {
+                val req = Request.Builder()
+                    .url(endpoint)
+                    .header("User-Agent", UA)
+                    .header("Accept-Language", "en-US,en;q=0.9")
+                    .header("Accept", "text/html,application/xhtml+xml")
+                    .build()
+
+                val html = http.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) resp.body?.string() ?: "" else ""
+                }
+                if (html.isBlank()) continue
+
+                val doc = Jsoup.parse(html, endpoint)
+                val candidates = doc.select("a.Tags-Item, a.CbirSites-ItemTitle, div.CbirSites-Item, a.b_algo, li.b_ans, a[href*=ebay.com], a[href*=sportscardspro], a[href*=pricecharting], a[href*=tcdb.com]")
+                for (el in candidates) {
+                    val text = el.text().trim()
+                    if (text.length < 6 || text.length > 140) continue
+                    val lower = text.lowercase()
+                    if (lower.contains("yandex") || lower.contains("bing") || lower.contains("sign in") || lower.contains("privacy")) continue
+
+                    val cleanTitle = text
+                        .replace(Regex("""\s*\|\s*eBay.*""", RegexOption.IGNORE_CASE), "")
+                        .replace(Regex("""\s*-\s*eBay.*""", RegexOption.IGNORE_CASE), "")
+                        .trim()
+                    if (cleanTitle.length < 5 || !seen.add(cleanTitle.lowercase())) continue
+
+                    val priceHint = priceRegex.find(el.parent()?.text() ?: text)?.value ?: ""
+                    val href = el.absUrl("href").ifEmpty { el.selectFirst("a")?.absUrl("href") ?: "" }
+                    val source = when {
+                        href.contains("ebay", true) -> "eBay"
+                        href.contains("sportscardspro", true) || href.contains("pricecharting", true) -> "PriceCharting"
+                        href.contains("tcdb", true) -> "TCDB"
+                        else -> "Nhận diện hình ảnh"
+                    }
+                    out.add(VisualMatch(cleanTitle, priceHint, source, href))
+                    if (out.size >= 8) break
+                }
+                if (out.isNotEmpty()) break
+            } catch (_: Exception) {}
+        }
+        return out
+    }
+
     /**
-     * Thu thập 5-10 giao dịch Last Sold:
-     * - Nếu có ScraperAPI Key: Gọi thẳng qua cổng ScraperAPI để cào 5-10 giao dịch đã bán trực tiếp từ eBay.com (không bị HTTP 403/Captcha).
-     * - Nếu chưa nhập ScraperAPI Key (hoặc hết quota): Tự động dự phòng sang cơ sở dữ liệu mở SportsCardsPro / PriceCharting.
+     * Thu thập 5-10 giao dịch Last Sold hoàn toàn tự động:
+     * 1. Đọc thẳng kho dữ liệu Bot eBay cập nhật hàng giờ (`latest_prices.json` trên GitHub) -> Nhanh <1s, 100% eBay Sold thật.
+     * 2. Nếu thẻ mới chưa có trong Bot -> Tự động quét SportsCardsPro / PriceCharting / Search Index.
      */
-    fun fetchLastSold(
+    fun fetchLastSoldAuto(
         query: String,
         limit: Int = 10,
-        scraperApiKey: String,
         onResult: (Result<FetchResult>) -> Unit
     ) {
+        val cleanQuery = query
+            .replace("-PSA", "", ignoreCase = true)
+            .replace("-BGS", "", ignoreCase = true)
+            .replace("-SGC", "", ignoreCase = true)
+            .replace("-CGC", "", ignoreCase = true)
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
         val mainHandler = Handler(Looper.getMainLooper())
         Thread {
-            val key = scraperApiKey.trim()
-            if (key.isNotEmpty()) {
-                try {
-                    val ebaySold = fetchViaScraperApi(query, key, soldOnly = true, limit = limit)
-                    if (ebaySold.isNotEmpty()) {
-                        mainHandler.post {
-                            onResult(Result.success(FetchResult(ebaySold, isSoldData = true, sourceName = "eBay.com Last Sold (via ScraperAPI)")))
-                        }
-                        return@Thread
-                    }
-                    // Nếu thẻ quá hiếm chưa có lịch sử đã bán trên eBay -> lấy giá đang rao bán trên eBay
-                    val ebayActive = fetchViaScraperApi(query, key, soldOnly = false, limit = limit)
-                    if (ebayActive.isNotEmpty()) {
-                        mainHandler.post {
-                            onResult(Result.success(FetchResult(ebayActive, isSoldData = false, sourceName = "eBay.com Đang rao bán (via ScraperAPI)")))
-                        }
-                        return@Thread
-                    }
-                    mainHandler.post {
-                        onResult(Result.failure(RuntimeException(
-                            "Không tìm thấy thẻ khớp trên eBay cho từ khóa \"$query\". Hãy thử rút gọn từ khóa (chỉ để Tên cầu thủ + Hãng)."
-                        )))
-                    }
-                    return@Thread
-                } catch (e: Exception) {
-                    mainHandler.post {
-                        onResult(Result.failure(RuntimeException("Lỗi ScraperAPI: ${e.message}")))
-                    }
-                    return@Thread
-                }
+            // Bước 1: Kiểm tra kho dữ liệu từ Bot GitHub hàng giờ
+            val botResult = try { fetchFromBotRepository(cleanQuery, limit) } catch (_: Exception) { null }
+            if (botResult != null && botResult.sales.isNotEmpty()) {
+                mainHandler.post { onResult(Result.success(botResult)) }
+                return@Thread
             }
 
-            // Chế độ không có API Key: Tự động dùng cơ sở dữ liệu thẻ mở SportsCardsPro & PriceCharting
-            val cleanQuery = query
-                .replace("-PSA", "", ignoreCase = true)
-                .replace("-BGS", "", ignoreCase = true)
-                .replace("-SGC", "", ignoreCase = true)
-                .replace("-CGC", "", ignoreCase = true)
-                .replace(Regex("\\s+"), " ")
-                .trim()
-
+            // Bước 2: Nguồn mở SportsCardsPro (Dữ liệu eBay Sold thực tế cho thẻ bóng đá & thể thao)
             val scpSales = try { fetchDetailedSoldFromPriceCharting("www.sportscardspro.com", cleanQuery, limit) } catch (_: Exception) { emptyList() }
             if (scpSales.isNotEmpty()) {
                 mainHandler.post {
-                    onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro - Chưa nhập ScraperAPI Key)")))
+                    onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro)")))
                 }
                 return@Thread
             }
 
+            // Bước 3: Nguồn mở PriceCharting (Pokémon, Yu-Gi-Oh!, TCG & thể thao)
             val pcSales = try { fetchDetailedSoldFromPriceCharting("www.pricecharting.com", cleanQuery, limit) } catch (_: Exception) { emptyList() }
             if (pcSales.isNotEmpty()) {
                 mainHandler.post {
-                    onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting - Chưa nhập ScraperAPI Key)")))
+                    onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting)")))
+                }
+                return@Thread
+            }
+
+            // Bước 4: Quét chỉ mục eBay Sold
+            val searchSales = try { fetchEbaySoldViaSearchIndex(cleanQuery, limit) } catch (_: Exception) { emptyList() }
+            if (searchSales.isNotEmpty()) {
+                mainHandler.post {
+                    onResult(Result.success(FetchResult(searchSales, isSoldData = true, sourceName = "eBay Last Sold (Tổng hợp)")))
                 }
                 return@Thread
             }
 
             mainHandler.post {
                 onResult(Result.failure(RuntimeException(
-                    "Chưa nhập ScraperAPI Key và không tìm thấy dữ liệu mở khớp với \"$cleanQuery\". Hãy dán ScraperAPI Key miễn phí vào ô cài đặt để cào trực tiếp từ eBay!"
+                    "Chưa tìm thấy giao dịch khớp cho \"$cleanQuery\". Hãy bấm 'Nhận Diện Hình Ảnh Thẻ' hoặc chạy Bot GitHub để cập nhật giá thẻ này."
                 )))
             }
         }.start()
     }
 
     /**
-     * Gọi ScraperAPI để tải trang kết quả tìm kiếm eBay.com và bóc tách 5-10 giao dịch gần nhất.
+     * Đọc và khớp thông minh dữ liệu từ Bot GitHub (`latest_prices.json`)
      */
-    private fun fetchViaScraperApi(query: String, apiKey: String, soldOnly: Boolean, limit: Int): List<Sale> {
-        val targetEbayUrl = searchUrl(query, soldOnly = soldOnly)
-        val encodedTarget = URLEncoder.encode(targetEbayUrl, "UTF-8")
-        val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
-        // country_code=us đảm bảo eBay trả về giá USD ($) và giao diện chuẩn Mỹ
-        val scraperUrl = "https://api.scraperapi.com/?api_key=$encodedKey&url=$encodedTarget&country_code=us"
-
+    private fun fetchFromBotRepository(query: String, limit: Int): FetchResult? {
+        val nocacheUrl = "$BOT_JSON_URL?t=${System.currentTimeMillis() / 60000}"
         val req = Request.Builder()
-            .url(scraperUrl)
-            .header("Accept", "text/html,application/xhtml+xml")
+            .url(nocacheUrl)
+            .header("User-Agent", UA)
             .build()
 
-        val html = http.newCall(req).execute().use { resp ->
-            val bodyStr = resp.body?.string() ?: ""
-            if (!resp.isSuccessful) {
-                when (resp.code) {
-                    401, 403 -> throw RuntimeException("API Key không hợp lệ hoặc đã hết lượt miễn phí (HTTP ${resp.code}).")
-                    429 -> throw RuntimeException("Gửi yêu cầu quá nhanh (HTTP 429). Vui lòng đợi vài giây rồi bấm lại.")
-                    else -> throw RuntimeException("ScraperAPI trả về mã lỗi HTTP ${resp.code}")
-                }
+        val jsonStr = http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            resp.body?.string() ?: ""
+        }
+        if (jsonStr.isBlank()) return null
+
+        val root = JSONObject(jsonStr)
+        val updatedAt = root.optString("updated_at", "")
+        val dataObj = root.optJSONObject("data") ?: return null
+
+        val qLower = query.lowercase(Locale.ROOT)
+        val qTokens = qLower.split(" ").filter { it.length >= 2 }.toSet()
+        if (qTokens.isEmpty()) return null
+
+        var bestKey: String? = null
+        var bestScore = 0.0
+
+        val keys = dataObj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val kLower = k.lowercase(Locale.ROOT)
+            if (kLower == qLower) {
+                bestKey = k
+                bestScore = 1.0
+                break
             }
-            bodyStr
+            val kTokens = kLower.split(" ").filter { it.length >= 2 }.toSet()
+            val common = qTokens.intersect(kTokens).size
+            val score = common.toDouble() / maxOf(qTokens.size, kTokens.size)
+            if (score >= 0.6 && score > bestScore) {
+                bestScore = score
+                bestKey = k
+            }
         }
 
-        return parseEbayHtml(html).take(limit)
-    }
+        val matchedKey = bestKey ?: return null
+        val cardObj = dataObj.optJSONObject(matchedKey) ?: return null
+        val soldArr = cardObj.optJSONArray("last_sold") ?: return null
 
-    fun parseEbayHtml(html: String): List<Sale> {
-        val doc = Jsoup.parse(html, "https://www.ebay.com/")
-        val items = doc.select("li.s-item, li.s-card, div.s-item__wrapper")
-        val soldRegex = Regex("""Sold\s+([A-Z][a-z]{2}\s+\d{1,2},?\s+\d{4})""")
-        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
-        val out = ArrayList<Sale>()
-        val seenUrls = HashSet<String>()
-
-        for (el in items) {
-            var title = el.selectFirst(".s-item__title, .s-card__title, [role=heading]")?.text()?.trim() ?: continue
-            title = title.removePrefix("New Listing").trim()
-            if (title.isBlank() || title.contains("Shop on eBay", true) || title.contains("Results matching fewer words", true)) continue
-
-            val priceText = el.selectFirst(".s-item__price, .s-card__price")?.text() ?: continue
-            if (priceText.contains(" to ", true)) continue
-            val priceStr = priceRegex.find(priceText)?.groupValues?.get(1)?.replace(",", "") ?: continue
-            val price = priceStr.toDoubleOrNull() ?: continue
-            if (price <= 0.0) continue
-
-            val date = soldRegex.find(el.text())?.groupValues?.get(1) ?: ""
-            val url = el.selectFirst("a[href*=/itm/]")?.absUrl("href")?.substringBefore("?") ?: ""
-            if (url.isNotEmpty() && !seenUrls.add(url)) continue
-
-            out.add(Sale(title, price, date, url))
+        val sales = ArrayList<Sale>()
+        for (i in 0 until minOf(soldArr.length(), limit)) {
+            val item = soldArr.optJSONObject(i) ?: continue
+            val title = item.optString("title", "")
+            val price = item.optDouble("price_usd", 0.0)
+            val date = item.optString("sold_date", "")
+            val url = item.optString("url", "")
+            if (title.isNotEmpty() && price > 0.0) {
+                sales.add(Sale(title, price, date, url))
+            }
         }
-        return out
+
+        if (sales.isEmpty()) return null
+        val timeNote = if (updatedAt.isNotEmpty()) " • Cập nhật: $updatedAt" else ""
+        return FetchResult(
+            sales = sales,
+            isSoldData = true,
+            sourceName = "Bot eBay Hàng Giờ ($matchedKey$timeNote)"
+        )
     }
 
     private fun fetchDetailedSoldFromPriceCharting(domain: String, query: String, limit: Int): List<Sale> {
@@ -308,6 +376,35 @@ object EbayClient {
 
             val url = titleEl?.absUrl("href") ?: ""
             out.add(Sale(title, price, dateText, url))
+            if (out.size >= limit) break
+        }
+        return out
+    }
+
+    private fun fetchEbaySoldViaSearchIndex(query: String, limit: Int): List<Sale> {
+        val q = URLEncoder.encode("site:ebay.com/itm \"$query\" sold", "UTF-8")
+        val req = Request.Builder()
+            .url("https://html.duckduckgo.com/html/?q=$q")
+            .header("User-Agent", UA)
+            .build()
+        val html = http.newCall(req).execute().use { resp ->
+            if (resp.isSuccessful) resp.body?.string() ?: "" else ""
+        }
+        if (html.isBlank()) return emptyList()
+
+        val doc = Jsoup.parse(html)
+        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.[0-9]{2})""")
+        val out = ArrayList<Sale>()
+        for (res in doc.select("div.result")) {
+            val titleEl = res.selectFirst("a.result__a") ?: continue
+            val title = titleEl.text().replace(" | eBay", "").trim()
+            if (Regex("""\b(PSA|BGS|SGC|CGC)\s*\d""", RegexOption.IGNORE_CASE).containsMatchIn(title)) continue
+            val snippet = res.selectFirst("a.result__snippet")?.text() ?: ""
+            val priceStr = priceRegex.find("$title $snippet")?.groupValues?.get(1)?.replace(",", "") ?: continue
+            val price = priceStr.toDoubleOrNull() ?: continue
+            if (price <= 0.0) continue
+
+            out.add(Sale(title, price, "eBay", titleEl.absUrl("href")))
             if (out.size >= limit) break
         }
         return out
