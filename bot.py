@@ -74,33 +74,89 @@ def parse_ebay_html(html):
     return sales
 
 
-def scrape_ebay_with_playwright(queries):
+def parse_130point_html(html):
+    soup = BeautifulSoup(html, "html.parser")
+    sales = []
+    seen = set()
+    for row in soup.select("tr#rows_data, table tr, div.card, li.list-group-item"):
+        link_el = row.select_one("a[href*='ebay.com/itm'], a[href*='/itm/']")
+        if not link_el:
+            continue
+        title = link_el.get_text(" ", strip=True)
+        if len(title) < 5 or re.search(r"\b(PSA|BGS|SGC|CGC)\s*\d", title, re.IGNORECASE):
+            continue
+        row_text = row.get_text(" ", strip=True)
+        m_price = re.search(r"(?:Sale Price|Price|Sold for|USD|\$)[^0-9]{0,10}([0-9][0-9,]*\.?[0-9]*)", row_text, re.IGNORECASE)
+        if not m_price:
+            continue
+        price = float(m_price.group(1).replace(",", ""))
+        if price <= 0:
+            continue
+        url = link_el["href"].split("?")[0]
+        if url and url in seen:
+            continue
+        if url:
+            seen.add(url)
+        m_date = re.search(r"(?:Date|Sold|Ended)[:\s]+([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2})", row_text, re.IGNORECASE)
+        sales.append({
+            "title": title,
+            "price_usd": price,
+            "sold_date": m_date.group(1) if m_date else "",
+            "url": url
+        })
+    return sales
+
+
+def scrape_with_playwright(queries):
     results = {}
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+        )
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
             locale="en-US",
             viewport={"width": 1366, "height": 768}
         )
+        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page = context.new_page()
 
         for q in queries:
+            sales = []
+            # Nguồn 1: eBay trực tiếp
             encoded = quote_plus(f"{q} -PSA -BGS -SGC -CGC")
-            url = f"https://www.ebay.com/sch/i.html?_nkw={encoded}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13"
+            ebay_url = f"https://www.ebay.com/sch/i.html?_nkw={encoded}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13"
             print(f"[*] Đang cào eBay Last Sold: {q}")
             try:
-                page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                page.wait_for_timeout(2500)
+                page.goto(ebay_url, wait_until="domcontentloaded", timeout=30000)
+                page.wait_for_timeout(3000)
                 html = page.content()
-                sales = parse_ebay_html(html)[:LIMIT_SOLD]
-                results[q.lower()] = sales
-                print(f"    -> Lấy được {len(sales)} giao dịch Last Sold.")
-                for idx, s in enumerate(sales[:5], 1):
-                    print(f"       #{idx}: ${s['price_usd']} | {s['sold_date']} | {s['title'][:65]}")
+                if "Pardon Our Interruption" not in html and "captcha" not in html.lower():
+                    sales = parse_ebay_html(html)[:LIMIT_SOLD]
+                    print(f"    -> eBay trả về {len(sales)} giao dịch.")
+                else:
+                    print("    [!] eBay hiện Captcha trên IP GitHub, chuyển sang 130point...")
             except Exception as e:
-                print(f"    [!] Lỗi khi cào '{q}': {e}")
-                results[q.lower()] = []
+                print(f"    [!] Lỗi eBay '{q}': {e}")
+
+            # Nguồn 2: Fallback sang 130point bằng Chromium nếu eBay chặn IP đám mây
+            if not sales:
+                try:
+                    page.goto("https://130point.com/sales/", wait_until="domcontentloaded", timeout=30000)
+                    page.wait_for_timeout(2000)
+                    inp = page.locator("input[type='text']:visible, input[type='search']:visible").first
+                    inp.fill(q)
+                    inp.press("Enter")
+                    page.wait_for_timeout(5000)
+                    sales = parse_130point_html(page.content())[:LIMIT_SOLD]
+                    print(f"    -> 130point trả về {len(sales)} giao dịch.")
+                except Exception as e:
+                    print(f"    [!] Lỗi 130point '{q}': {e}")
+
+            results[q.lower()] = sales
+            for idx, s in enumerate(sales[:5], 1):
+                print(f"       #{idx}: ${s['price_usd']} | {s['sold_date']} | {s['title'][:65]}")
             time.sleep(2)
 
         browser.close()
@@ -124,7 +180,6 @@ def calc_stats(sales):
 
 
 def save_outputs(new_data, timestamp_str):
-    # Đọc dữ liệu cũ để gộp thêm (giữ lại các thẻ đã test trước đó cho App Android tra cứu)
     merged = {}
     if os.path.exists("latest_prices.json"):
         try:
@@ -190,7 +245,7 @@ def main():
     now_vn = datetime.now(VN_TZ).strftime("%Y-%m-%d %H:%M")
     test_card = os.getenv("TEST_CARD", "").strip()
     queries = [test_card] if test_card else load_queries()
-    raw_results = scrape_ebay_with_playwright(queries)
+    raw_results = scrape_with_playwright(queries)
 
     all_data = {}
     for q, sales in raw_results.items():

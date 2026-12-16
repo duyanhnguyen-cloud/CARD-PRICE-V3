@@ -11,8 +11,8 @@ android {
         applicationId = "com.tbest.cardpricer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "2.2"
+        versionCode = 13
+        versionName = "2.3"
     }
 
     buildTypes {

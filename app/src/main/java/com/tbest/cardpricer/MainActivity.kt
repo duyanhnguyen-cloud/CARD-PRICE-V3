@@ -35,8 +35,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.label.ImageLabeling
-import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
@@ -124,9 +122,9 @@ class MainActivity : ComponentActivity() {
         }
 
         root.addView(label("Định Giá Thẻ Tự Động", 21f, true, "#111827"))
-        root.addView(label("Chụp ảnh thẻ → Nhận diện hình ảnh & chữ trong app → Định giá theo 5–10 Last Sold từ Bot eBay", 13f, false, "#4B5563"))
+        root.addView(label("Chụp ảnh thẻ → Nhận diện hình ảnh & chữ chuẩn xác → Định giá theo 5–10 Last Sold", 13f, false, "#4B5563"))
 
-        // Khối 1: Camera & Nhận diện hình ảnh trực tiếp trong app
+        // Khối 1: Camera & Nhận diện hình ảnh
         val card1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#FFFFFF", "#E5E7EB", 14)
@@ -346,7 +344,7 @@ class MainActivity : ComponentActivity() {
                 val query = QueryBuilder.fromOcr(text)
                 if (query.isNotBlank()) {
                     queryInput.setText(query)
-                    ocrLabel.text = "✅ Đã nhận diện chữ: " + text.replace("\n", " · ").take(140)
+                    ocrLabel.text = "✅ Đã nhận diện thẻ: $query"
                     search()
                 } else {
                     ocrLabel.text = "⚠️ Ít chữ trên ảnh — đang tự động nhận diện bằng hình ảnh..."
@@ -366,17 +364,10 @@ class MainActivity : ComponentActivity() {
         }
 
         visualScanBtn.isEnabled = false
-        visualScanBtn.text = "⏳ Đang quét & nhận diện hình ảnh thẻ..."
+        visualScanBtn.text = "⏳ Đang nhận diện hình ảnh thẻ..."
         visualResultsBox.removeAllViews()
         visualResultsBox.visibility = View.VISIBLE
         visualResultsBox.addView(label("⏳ Đang đối chiếu hình ảnh thẻ...", 13f, false, "#6D28D9"))
-
-        val labeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
-        val localTags = ArrayList<String>()
-        labeler.process(InputImage.fromBitmap(bmp, 0))
-            .addOnSuccessListener { labels ->
-                labels.take(4).forEach { localTags.add(it.text) }
-            }
 
         EbayClient.identifyCardByImageInApp(bmp) { res ->
             visualScanBtn.isEnabled = true
@@ -386,26 +377,21 @@ class MainActivity : ComponentActivity() {
             res.fold(
                 onSuccess = { matches ->
                     if (matches.isEmpty()) {
-                        val tagHint = if (localTags.isNotEmpty()) " (${localTags.joinToString(", ")})" else ""
                         visualResultsBox.addView(label(
-                            "Không tìm thấy mẫu thẻ trùng khớp hình ảnh$tagHint. Bạn có thể gõ tên thẻ vào ô bên dưới.",
+                            "Không tìm thấy mẫu thẻ trùng khớp hình ảnh. Bạn có thể gõ tên cầu thủ vào ô bên dưới.",
                             13f, false, "#92400E"
                         ))
                         return@fold
                     }
 
-                    visualResultsBox.addView(label("🎯 Kết quả nhận diện hình ảnh (bấm vào thẻ đúng để định giá ngay):", 13f, true, "#5B21B6"))
+                    visualResultsBox.addView(label("🎯 Kết quả nhận diện (bấm chọn để định giá ngay):", 13f, true, "#5B21B6"))
                     matches.forEach { m ->
                         val cardItem = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
                             background = roundedBg("#F5F3FF", "#C4B5FD", 8)
                             setPadding(dp(10), dp(8), dp(10), dp(8))
                             setOnClickListener {
-                                val cleanName = m.title
-                                    .replace(Regex("""\$\s?[0-9.,]+"""), "")
-                                    .replace(Regex("""\b(PSA|BGS|SGC|CGC)\s*\d+(\.\d+)?""", RegexOption.IGNORE_CASE), "")
-                                    .trim()
-                                queryInput.setText(cleanName)
+                                queryInput.setText(m.cleanQuery)
                                 search()
                             }
                         }
@@ -416,8 +402,8 @@ class MainActivity : ComponentActivity() {
                             setTextColor(Color.parseColor("#4C1D95"))
                         }
                         val subTv = TextView(this).apply {
-                            val hint = if (m.priceHint.isNotEmpty()) "  •  Giá tham khảo: ${m.priceHint}" else ""
-                            text = "Nguồn: ${m.source}$hint  (Bấm để định giá)"
+                            val hint = if (m.priceHint.isNotEmpty()) " • Giá tham khảo: ${m.priceHint}" else ""
+                            text = "Từ khóa chuẩn: [${m.cleanQuery}]$hint"
                             textSize = 12f
                             setTextColor(Color.parseColor("#6D28D9"))
                         }
@@ -429,7 +415,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onFailure = { err ->
-                    visualResultsBox.addView(label("❌ Không nhận diện được hình ảnh: ${err.message}", 13f, false, "#991B1B"))
+                    visualResultsBox.addView(label("❌ Lỗi nhận diện hình ảnh: ${err.message}", 13f, false, "#991B1B"))
                 }
             )
         }

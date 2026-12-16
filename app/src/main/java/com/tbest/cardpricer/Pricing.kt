@@ -63,26 +63,34 @@ object Pricing {
 }
 
 object QueryBuilder {
-    private val knownSets = listOf(
-        "topps", "panini", "prizm", "select", "chronicles", "adrenalyn",
-        "match attax", "museum", "chrome", "donruss", "mosaic", "optic",
+    private val knownBrands = listOf(
+        "donruss", "prizm", "topps", "panini", "select", "chronicles", "adrenalyn",
+        "match attax", "museum", "chrome", "mosaic", "optic",
         "merlin", "finest", "stadium club", "immaculate", "national treasures",
         "obsidian", "spectra", "impeccable", "noir", "megacracks", "score",
-        "upper deck", "pokemon", "yugioh", "one piece", "road to world cup",
-        "skill star", "man of the match", "hat-trick hero", "100 club"
+        "upper deck", "pokemon", "yugioh", "one piece"
+    )
+
+    private val subSets = listOf(
+        "skill star", "man of the match", "hat-trick hero", "100 club", "road to world cup", "road to qatar"
     )
 
     private val noiseWords = setOf(
-        "official", "licensed", "product", "trading", "card", "cards", "game",
-        "the", "and", "for", "with", "from", "all", "rights", "reserved",
-        "printed", "italy", "usa", "china", "manufactured", "distributed",
-        "uefa", "fifa", "champions", "league", "premier", "laliga", "serie",
+        "official", "licensed", "product", "trading", "card", "cards", "game", "soccer", "football",
+        "the", "and", "for", "with", "from", "all", "rights", "reserved", "sale", "ebay", "com",
+        "printed", "italy", "usa", "china", "manufactured", "distributed", "stickers", "sticker",
+        "uefa", "fifa", "champions", "league", "premier", "laliga", "serie", "world", "cup", "qatar",
         "bundesliga", "att", "def", "mid", "gk", "fw", "st", "cb", "lb", "rb", "cm", "cam", "lw", "rw",
         "power", "control", "speed", "sped", "total", "rating", "rookie", "rc", "limited", "edition",
-        "pass", "skil", "skill", "shoot", "tackle", "defence", "attack", "super", "rakuten", "qatar", "fly", "emirates"
+        "pass", "skil", "skill", "shoot", "tackle", "defence", "attack", "super", "rakuten", "fly", "emirates",
+        "argentina", "portugal", "france", "brazil", "spain", "england", "germany", "barcelona", "real", "madrid"
     )
 
-    fun fromOcr(rawText: String): String {
+    /**
+     * Chuẩn hóa mọi chuỗi đầu vào (từ OCR hoặc từ tiêu đề Lens AI) thành từ khóa tìm giá gọn & chuẩn xác nhất:
+     * Ví dụ: "2022-23 donruss fifa #10 lionel messi argentina" -> "donruss lionel messi"
+     */
+    fun normalizeQuery(rawText: String): String {
         val text = rawText
             .replace("0ONRUSS", "DONRUSS", ignoreCase = true)
             .replace("O0NRUSS", "DONRUSS", ignoreCase = true)
@@ -92,40 +100,40 @@ object QueryBuilder {
             .replace("ISSW", "MESSI", ignoreCase = true)
 
         val lower = text.lowercase(Locale.ROOT)
-        val resultTokens = LinkedHashSet<String>()
+        val tokens = LinkedHashSet<String>()
 
+        // 1. Nhận diện hãng/dòng thẻ chính
         if (lower.contains("skill star") || (lower.contains("tackle") && lower.contains("shoot"))) {
-            resultTokens.add("match attax")
-        }
-
-        val yearMatch = Regex("\\b(199\\d|20[0-2]\\d)(?:[-/]\\d{2,4})?\\b").find(text)
-        if (yearMatch != null) {
-            resultTokens.add(yearMatch.groupValues[1])
-        }
-
-        for (set in knownSets) {
-            if (lower.contains(set)) {
-                resultTokens.add(set)
+            tokens.add("match attax")
+            tokens.add("skill star")
+        } else {
+            for (brand in knownBrands) {
+                if (lower.contains(brand)) {
+                    tokens.add(brand)
+                    break
+                }
+            }
+            for (sub in subSets) {
+                if (lower.contains(sub)) {
+                    tokens.add(sub)
+                    break
+                }
             }
         }
 
-        val words = LinkedHashSet<String>()
-        Regex("[\\p{L}][\\p{L}'.-]{2,}").findAll(text).forEach { m ->
-            val w = m.value.trim('.', '-', '\'').lowercase(Locale.ROOT)
-            if (w.length >= 3 && w !in noiseWords && knownSets.none { it.contains(w) }) {
-                words.add(w)
+        // 2. Chỉ giữ lại tên riêng/cầu thủ bằng chữ cái Latinh (loại bỏ tiếng Nga, số năm, mã # gây nhiễu)
+        val personWords = LinkedHashSet<String>()
+        Regex("""\b[a-zA-Z]{3,}\b""").findAll(lower).forEach { m ->
+            val w = m.value
+            if (w !in noiseWords && knownBrands.none { it.contains(w) } && subSets.none { it.contains(w) }) {
+                personWords.add(w)
             }
         }
-        words.take(4).forEach { resultTokens.add(it) }
+        // Lấy tối đa 2 từ tên cầu thủ (vd: "lionel", "messi")
+        personWords.take(2).forEach { tokens.add(it) }
 
-        val numberMatch = Regex("(?:No\\.?|#|№)\\s*([A-Za-z0-9-]{1,8})").find(text)
-        if (numberMatch != null) {
-            val num = numberMatch.groupValues[1]
-            if (num.any { it.isDigit() }) {
-                resultTokens.add("#$num")
-            }
-        }
-
-        return resultTokens.joinToString(" ")
+        return tokens.joinToString(" ").trim()
     }
+
+    fun fromOcr(rawText: String): String = normalizeQuery(rawText)
 }
