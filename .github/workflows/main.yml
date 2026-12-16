@@ -1,25 +1,46 @@
-name: Build APK
+name: eBay Hourly Price Bot
 
 on:
-  push:
-    branches: [ main, master ]
+  schedule:
+    - cron: '0 * * * *'
   workflow_dispatch:
+    inputs:
+      test_card:
+        description: 'Nhập tên cầu thủ / thẻ cần test giá ngay (để trống nếu muốn cào toàn bộ cards.txt)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  scrape-ebay:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-python@v5
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CardPricer-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          python-version: '3.11'
+      - name: Install dependencies & Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+      - name: Run eBay Price Bot
+        env:
+          USD_TO_VND: "26000"
+          LIMIT_SOLD: "10"
+          TEST_CARD: ${{ github.event.inputs.test_card }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TEST_CARD" ]; then
+            echo "$TEST_CARD" > cards.txt
+          fi
+          python bot.py
+      - name: Save updated prices to repository
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "eBay Price Bot"
+          git add latest_prices.json price_history.csv
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update eBay prices"
+          git push
