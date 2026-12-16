@@ -30,7 +30,6 @@ object Pricing {
         return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo)
     }
 
-    /** Tính thống kê trên 5-10 giao dịch gần nhất, tự lọc giá lệch quá xa (IQR) nếu có >= 5 giao dịch. */
     fun stats(prices: List<Double>): Stats? {
         if (prices.isEmpty()) return null
         val sorted = prices.sorted()
@@ -69,7 +68,7 @@ object QueryBuilder {
         "match attax", "museum", "chrome", "donruss", "mosaic", "optic",
         "merlin", "finest", "stadium club", "immaculate", "national treasures",
         "obsidian", "spectra", "impeccable", "noir", "megacracks", "score",
-        "upper deck", "pokemon", "yugioh", "one piece"
+        "upper deck", "pokemon", "yugioh", "one piece", "road to world cup"
     )
 
     private val noiseWords = setOf(
@@ -81,7 +80,13 @@ object QueryBuilder {
         "power", "control", "speed", "total", "rating", "rookie", "rc", "limited", "edition"
     )
 
-    fun fromOcr(text: String): String {
+    fun fromOcr(rawText: String): String {
+        // Sửa lỗi OCR phổ biến trên logo thẻ (vd: 0ONRUSS -> DONRUSS)
+        val text = rawText
+            .replace("0ONRUSS", "DONRUSS", ignoreCase = true)
+            .replace("O0NRUSS", "DONRUSS", ignoreCase = true)
+            .replace("PR1ZM", "PRIZM", ignoreCase = true)
+
         val lower = text.lowercase(Locale.ROOT)
         val resultTokens = LinkedHashSet<String>()
 

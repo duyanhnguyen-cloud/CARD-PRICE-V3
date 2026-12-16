@@ -1,10 +1,17 @@
 package com.tbest.cardpricer
 
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONArray
 import org.jsoup.Jsoup
 import java.net.URLEncoder
-import java.util.concurrent.TimeUnit
 
 data class FetchResult(
     val sales: List<Sale>,
@@ -13,17 +20,6 @@ data class FetchResult(
 
 object EbayClient {
 
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .build()
-
-    private const val UA =
-        "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/128.0.0.0 Mobile Safari/537.36"
-
-    /** _sop=13 sắp xếp theo giao dịch đã bán gần nhất (Ended recently) */
     fun searchUrl(query: String, soldOnly: Boolean = true): String {
         val encoded = URLEncoder.encode(query, "UTF-8")
         return if (soldOnly) {
@@ -33,34 +29,119 @@ object EbayClient {
         }
     }
 
-    /** Lấy tối đa 10 giao dịch đã bán gần nhất (5-10 last sold) trên eBay. */
-    fun fetchLastSold(query: String, limit: Int = 10): FetchResult {
-        val soldHtml = fetchHtml(searchUrl(query, soldOnly = true))
-        val soldList = parse(soldHtml).take(limit)
-        if (soldList.isNotEmpty()) {
-            return FetchResult(soldList, isSoldData = true)
+    /**
+     * Dùng WebView Chromium thật của Android chạy ngầm để tải eBay, tránh lỗi HTTP 403.
+     */
+    @SuppressLint("SetJavaScriptEnabled")
+    fun fetchLastSoldWithWebView(
+        context: Context,
+        query: String,
+        limit: Int = 10,
+        onResult: (Result<FetchResult>) -> Unit
+    ) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post {
+            loadPageInWebView(context, searchUrl(query, soldOnly = true), limit) { soldRes ->
+                soldRes.fold(
+                    onSuccess = { soldList ->
+                        if (soldList.isNotEmpty()) {
+                            onResult(Result.success(FetchResult(soldList, isSoldData = true)))
+                        } else {
+                            // Nếu chưa có giao dịch đã bán -> fallback sang tin đang rao bán
+                            loadPageInWebView(context, searchUrl(query, soldOnly = false), limit) { activeRes ->
+                                activeRes.fold(
+                                    onSuccess = { activeList ->
+                                        onResult(Result.success(FetchResult(activeList, isSoldData = false)))
+                                    },
+                                    onFailure = { err -> onResult(Result.failure(err)) }
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { err -> onResult(Result.failure(err)) }
+                )
+            }
         }
-        val activeHtml = fetchHtml(searchUrl(query, soldOnly = false))
-        val activeList = parse(activeHtml).take(limit)
-        return FetchResult(activeList, isSoldData = false)
     }
 
-    private fun fetchHtml(url: String): String {
-        val req = Request.Builder()
-            .url(url)
-            .header("User-Agent", UA)
-            .header("Accept-Language", "en-US,en;q=0.9")
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .header("Cache-Control", "no-cache")
-            .build()
-        val html = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw RuntimeException("eBay trả về lỗi HTTP ${resp.code}")
-            resp.body?.string() ?: ""
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun loadPageInWebView(
+        context: Context,
+        url: String,
+        limit: Int,
+        callback: (Result<List<Sale>>) -> Unit
+    ) {
+        var finished = false
+        val webView = WebView(context.applicationContext)
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, true)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadsImagesAutomatically = false
+            blockNetworkImage = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            userAgentString =
+                "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
         }
-        if (html.contains("Pardon Our Interruption", true) || html.contains("captcha", true)) {
-            throw RuntimeException("eBay đang tạm chặn truy cập tự động (captcha). Hãy bấm 'Mở Web eBay' để xem trực tiếp.")
+
+        val handler = Handler(Looper.getMainLooper())
+
+        fun cleanupAndReturn(res: Result<List<Sale>>) {
+            if (finished) return
+            finished = true
+            handler.removeCallbacksAndMessages(null)
+            try {
+                webView.stopLoading()
+                webView.destroy()
+            } catch (_: Exception) {}
+            callback(res)
         }
-        return html
+
+        // Timeout 22 giây đề phòng mạng chậm
+        handler.postDelayed({
+            cleanupAndReturn(Result.failure(RuntimeException("Quá thời gian tải dữ liệu từ eBay. Hãy kiểm tra mạng hoặc bấm 'Mở Web eBay'.")))
+        }, 22000)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                return false
+            }
+
+            override fun onPageFinished(view: WebView?, loadedUrl: String?) {
+                if (finished) return
+                // Chờ 1.2 giây để JS của eBay render xong danh sách giá
+                handler.postDelayed({
+                    if (finished) return@postDelayed
+                    webView.evaluateJavascript("document.documentElement.outerHTML") { rawJson ->
+                        try {
+                            val html = decodeJsString(rawJson)
+                            if (html.contains("Pardon Our Interruption", true) || html.contains("Checking your browser", true)) {
+                                cleanupAndReturn(Result.failure(RuntimeException("eBay yêu cầu xác minh trình duyệt (Captcha). Hãy bấm nút 'Mở Web eBay' để xem trực tiếp.")))
+                                return@evaluateJavascript
+                            }
+                            val parsed = parse(html).take(limit)
+                            cleanupAndReturn(Result.success(parsed))
+                        } catch (e: Exception) {
+                            cleanupAndReturn(Result.failure(e))
+                        }
+                    }
+                }, 1200)
+            }
+        }
+
+        webView.loadUrl(url)
+    }
+
+    private fun decodeJsString(jsResult: String?): String {
+        if (jsResult == null || jsResult == "null") return ""
+        return try {
+            JSONArray("[$jsResult]").getString(0)
+        } catch (_: Exception) {
+            jsResult
+        }
     }
 
     fun parse(html: String): List<Sale> {

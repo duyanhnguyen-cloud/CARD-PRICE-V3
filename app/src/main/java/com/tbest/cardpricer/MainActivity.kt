@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         queryInput = EditText(this).apply {
-            hint = "VD: 2024 panini prizm messi #10"
+            hint = "VD: donruss road to world cup lionel messi"
             inputType = InputType.TYPE_CLASS_TEXT
             textSize = 15f
             background = roundedBg("#F9FAFB", "#D1D5DB", 8)
@@ -186,7 +186,6 @@ class MainActivity : ComponentActivity() {
         queryRow.addView(clearBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         card2.addView(queryRow)
 
-        // Chọn số mẫu Last Sold: 5 hoặc 10
         card2.addView(label("Số giao dịch đã bán gần nhất (Last Sold) dùng để định giá:", 13f, true))
         limitGroup = RadioGroup(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -255,7 +254,6 @@ class MainActivity : ComponentActivity() {
             topMargin = dp(16)
         })
 
-        // Card 3: Kết quả
         resultCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#ECFDF5", "#6EE7B7", 14)
@@ -411,12 +409,10 @@ class MainActivity : ComponentActivity() {
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
-        Thread {
-            try {
-                val fetchRes = EbayClient.fetchLastSold(effectiveQ, limit)
-                runOnUiThread { showResult(fetchRes, rate, margin) }
-            } catch (e: Exception) {
-                runOnUiThread {
+        EbayClient.fetchLastSoldWithWebView(this, effectiveQ, limit) { res ->
+            res.fold(
+                onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
+                onFailure = { e ->
                     progress.visibility = View.GONE
                     resultCard.visibility = View.VISIBLE
                     resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
@@ -424,8 +420,8 @@ class MainActivity : ComponentActivity() {
                     copyPriceBtn.visibility = View.GONE
                     resultText.text = "❌ Lỗi tra giá: ${e.message}"
                 }
-            }
-        }.start()
+            )
+        }
     }
 
     private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
