@@ -1,8 +1,15 @@
 package com.tbest.cardpricer
 
-import okhttp3.FormBody
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.jsoup.Jsoup
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -17,7 +24,7 @@ object EbayClient {
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
@@ -35,70 +42,173 @@ object EbayClient {
     }
 
     /**
-     * Tự động thu thập 5-10 giao dịch eBay Last Sold hoàn toàn ngầm qua máy chủ dữ liệu thẻ 130point
-     * (không cần đăng nhập eBay, không bị Captcha hay HTTP 403).
+     * Thu thập dữ liệu 5-10 Last Sold hoàn toàn ngầm, không cần tài khoản eBay, không popup Captcha:
+     * Bước 1: Dùng WebView chạy ngầm tải trang thật https://130point.com/sales/, tự nhập từ khóa và bấm tìm kiếm.
+     * Bước 2: Nếu 130point chậm/lỗi -> tự động lấy dữ liệu từ SportsCardsPro & PriceCharting (cơ sở dữ liệu giá thẻ mở).
      */
-    fun fetchLastSoldAuto(query: String, limit: Int = 10): FetchResult {
-        // Nguồn 1: 130point.com (Chuyên dữ liệu eBay Sold thực tế cho thẻ sưu tầm, bao gồm cả giá Best Offer accepted)
-        try {
-            val sales130 = fetchFrom130Point(query, limit)
-            if (sales130.isNotEmpty()) {
-                return FetchResult(sales130, isSoldData = true, sourceName = "eBay Last Sold (qua 130point)")
-            }
-        } catch (_: Exception) {
-            // Chuyển sang nguồn dự phòng nếu 130point tạm bận
-        }
+    fun fetchLastSoldFullyAuto(
+        context: Context,
+        query: String,
+        limit: Int = 10,
+        onResult: (Result<FetchResult>) -> Unit
+    ) {
+        val cleanQuery = query
+            .replace("-PSA", "", ignoreCase = true)
+            .replace("-BGS", "", ignoreCase = true)
+            .replace("-SGC", "", ignoreCase = true)
+            .replace("-CGC", "", ignoreCase = true)
+            .replace(Regex("\\s+"), " ")
+            .trim()
 
-        // Nguồn 2: Dự phòng qua trang tìm kiếm eBay quốc tế (ebay.co.uk / ebay.ca ít bị chặn hơn ebay.com)
-        val fallbackDomains = listOf("www.ebay.co.uk", "www.ebay.ca", "www.ebay.com.au")
-        for (domain in fallbackDomains) {
-            try {
-                val sales = fetchFromEbayMirror(domain, query, soldOnly = true, limit = limit)
-                if (sales.isNotEmpty()) {
-                    return FetchResult(sales, isSoldData = true, sourceName = "eBay Last Sold ($domain)")
+        fetchVia130PointWebView(context, cleanQuery, limit) { res130 ->
+            res130.fold(
+                onSuccess = { list ->
+                    if (list.isNotEmpty()) {
+                        onResult(Result.success(FetchResult(list, isSoldData = true, sourceName = "eBay Last Sold (130point)")))
+                    } else {
+                        fallbackToCardDatabases(cleanQuery, limit, "130point trả về 0 kết quả", onResult)
+                    }
+                },
+                onFailure = { err ->
+                    fallbackToCardDatabases(cleanQuery, limit, err.message ?: "Lỗi 130point", onResult)
                 }
-            } catch (_: Exception) {}
+            )
         }
-
-        // Nguồn 3: Nếu thẻ quá hiếm chưa có giao dịch đã bán -> lấy giá đang rao bán tham khảo
-        for (domain in fallbackDomains) {
-            try {
-                val activeSales = fetchFromEbayMirror(domain, query, soldOnly = false, limit = limit)
-                if (activeSales.isNotEmpty()) {
-                    return FetchResult(activeSales, isSoldData = false, sourceName = "Giá đang rao bán ($domain)")
-                }
-            } catch (_: Exception) {}
-        }
-
-        throw RuntimeException("Không tìm thấy giao dịch khớp hoặc kết nối mạng bị gián đoạn. Hãy thử rút gọn từ khóa (chỉ để Tên cầu thủ + Hãng).")
     }
 
-    private fun fetchFrom130Point(query: String, limit: Int): List<Sale> {
-        val formBody = FormBody.Builder()
-            .add("query", query)
-            .add("type", "2")
-            .add("subcat", "-1")
-            .add("tab_id", "1")
-            .add("tz", "Asia/Ho_Chi_Minh")
-            .add("sort", "EndTimeSoonest")
-            .build()
+    private fun fallbackToCardDatabases(
+        query: String,
+        limit: Int,
+        reason130: String,
+        onResult: (Result<FetchResult>) -> Unit
+    ) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        Thread {
+            // Nguồn 2: SportsCardsPro (Chuyên thẻ bóng đá, bóng rổ, bóng chày - dữ liệu eBay Sold tổng hợp)
+            val scpSales = try { fetchFromPriceChartingSite("www.sportscardspro.com", query, limit) } catch (_: Exception) { emptyList() }
+            if (scpSales.isNotEmpty()) {
+                mainHandler.post {
+                    onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "SportsCardsPro (eBay Sold)")))
+                }
+                return@Thread
+            }
 
-        val req = Request.Builder()
-            .url("https://back.130point.com/sales/")
-            .post(formBody)
-            .header("User-Agent", UA)
-            .header("Origin", "https://130point.com")
-            .header("Referer", "https://130point.com/sales/")
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .header("Accept-Language", "en-US,en;q=0.9")
-            .build()
+            // Nguồn 3: PriceCharting (Chuyên thẻ Pokémon, Yu-Gi-Oh!, One Piece, thể thao)
+            val pcSales = try { fetchFromPriceChartingSite("www.pricecharting.com", query, limit) } catch (_: Exception) { emptyList() }
+            if (pcSales.isNotEmpty()) {
+                mainHandler.post {
+                    onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "PriceCharting (eBay Sold)")))
+                }
+                return@Thread
+            }
 
-        val html = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
-            resp.body?.string() ?: ""
+            mainHandler.post {
+                onResult(Result.failure(RuntimeException(
+                    "Không lấy được dữ liệu tự động ($reason130). Hãy kiểm tra kết nối mạng hoặc thử từ khóa ngắn hơn (VD: messi donruss)."
+                )))
+            }
+        }.start()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun fetchVia130PointWebView(
+        context: Context,
+        query: String,
+        limit: Int,
+        callback: (Result<List<Sale>>) -> Unit
+    ) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post {
+            var finished = false
+            var submitted = false
+            var ticks = 0
+
+            val webView = WebView(context.applicationContext)
+            CookieManager.getInstance().apply {
+                setAcceptCookie(true)
+                setAcceptThirdPartyCookies(webView, true)
+            }
+            webView.settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                loadsImagesAutomatically = false
+                blockNetworkImage = true
+            }
+
+            fun done(res: Result<List<Sale>>) {
+                if (finished) return
+                finished = true
+                mainHandler.removeCallbacksAndMessages(null)
+                try {
+                    webView.stopLoading()
+                    webView.destroy()
+                } catch (_: Exception) {}
+                callback(res)
+            }
+
+            val escapedQuery = query.replace("\\", "\\\\").replace("'", "\\'")
+
+            val poller = object : Runnable {
+                override fun run() {
+                    if (finished) return
+                    ticks++
+                    if (ticks > 22) { // ~22 giây timeout
+                        done(Result.failure(RuntimeException("130point phản hồi chậm")))
+                        return
+                    }
+
+                    if (!submitted) {
+                        // Kiểm tra xem form tìm kiếm của 130point đã sẵn sàng chưa, nếu sẵn sàng thì tự điền từ khóa và bấm tìm
+                        val submitJs = """
+                            (function() {
+                                var inp = document.querySelector('#searchBar, input[name="query"], input[type="text"]');
+                                var btn = document.querySelector('#searchButton, button[type="submit"], input[type="submit"]');
+                                if (inp && btn) {
+                                    inp.value = '$escapedQuery';
+                                    inp.dispatchEvent(new Event('input', { bubbles: true }));
+                                    btn.click();
+                                    return 'SUBMITTED';
+                                }
+                                return 'WAITING';
+                            })();
+                        """.trimIndent()
+
+                        webView.evaluateJavascript(submitJs) { res ->
+                            if (res != null && res.contains("SUBMITTED")) {
+                                submitted = true
+                            }
+                            mainHandler.postDelayed(this, 1000)
+                        }
+                    } else {
+                        // Đã bấm tìm kiếm -> đọc HTML bảng kết quả trả về
+                        webView.evaluateJavascript("document.documentElement.outerHTML") { rawJson ->
+                            val html = decodeJsString(rawJson)
+                            val sales = parse130PointHtml(html)
+                            if (sales.isNotEmpty()) {
+                                done(Result.success(sales.take(limit)))
+                            } else if (html.contains("No results found", true) || html.contains("0 results", true)) {
+                                done(Result.success(emptyList()))
+                            } else {
+                                mainHandler.postDelayed(this, 1000)
+                            }
+                        }
+                    }
+                }
+            }
+
+            webView.webViewClient = WebViewClient()
+            webView.loadUrl("https://130point.com/sales/")
+            mainHandler.postDelayed(poller, 1500)
         }
+    }
 
-        return parse130PointHtml(html).take(limit)
+    private fun decodeJsString(jsResult: String?): String {
+        if (jsResult == null || jsResult == "null") return ""
+        return try {
+            JSONArray("[$jsResult]").getString(0)
+        } catch (_: Exception) {
+            jsResult
+        }
     }
 
     fun parse130PointHtml(html: String): List<Sale> {
@@ -131,52 +241,44 @@ object EbayClient {
         return out
     }
 
-    private fun fetchFromEbayMirror(domain: String, query: String, soldOnly: Boolean, limit: Int): List<Sale> {
+    /**
+     * Lấy giá thẻ từ SportsCardsPro / PriceCharting (cơ sở dữ liệu mở, không chặn HTTP, tổng hợp giá eBay Sold).
+     */
+    private fun fetchFromPriceChartingSite(domain: String, query: String, limit: Int): List<Sale> {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        val url = if (soldOnly) {
-            "https://$domain/sch/i.html?_nkw=$encoded&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13"
-        } else {
-            "https://$domain/sch/i.html?_nkw=$encoded&_ipg=60&_sop=15"
-        }
-
+        val searchUrl = "https://$domain/search-products?q=$encoded&type=prices"
         val req = Request.Builder()
-            .url(url)
+            .url(searchUrl)
             .header("User-Agent", UA)
-            .header("Accept-Language", "en-US,en;q=0.9")
             .header("Accept", "text/html,application/xhtml+xml")
+            .header("Accept-Language", "en-US,en;q=0.9")
             .build()
 
         val html = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
+            if (!resp.isSuccessful) return emptyList()
             resp.body?.string() ?: ""
-        }
-        if (html.contains("Pardon Our Interruption", true) || html.contains("captcha", true)) {
-            throw RuntimeException("Captcha")
         }
 
         val doc = Jsoup.parse(html, "https://$domain/")
-        val items = doc.select("li.s-item, li.s-card, div.s-item__wrapper")
-        val soldRegex = Regex("""Sold\s+([A-Z][a-z]{2}\s+\d{1,2},?\s+\d{4})""")
-        val priceRegex = Regex("""(?:\$|US\s?\$)\s?([0-9][0-9,]*\.?[0-9]*)""")
         val out = ArrayList<Sale>()
-        val seenUrls = HashSet<String>()
+        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
 
-        for (el in items) {
-            var title = el.selectFirst(".s-item__title, .s-card__title, [role=heading]")?.text()?.trim() ?: continue
-            title = title.removePrefix("New Listing").trim()
-            if (title.isBlank() || title.contains("Shop on eBay", true) || title.contains("Results matching fewer words", true)) continue
+        // Bảng kết quả tìm kiếm trên SportsCardsPro / PriceCharting
+        val rows = doc.select("table#games_table tbody tr, table.hoverable-rows tbody tr")
+        for (row in rows) {
+            val titleEl = row.selectFirst("td.title a") ?: continue
+            val title = titleEl.text().trim()
+            val setEl = row.selectFirst("td.console a")?.text()?.trim() ?: ""
+            val fullTitle = if (setEl.isNotEmpty()) "$title ($setEl)" else title
+            val itemUrl = titleEl.absUrl("href")
 
-            val priceText = el.selectFirst(".s-item__price, .s-card__price")?.text() ?: continue
-            if (priceText.contains(" to ", true)) continue
-            val priceStr = priceRegex.find(priceText)?.groupValues?.get(1)?.replace(",", "") ?: continue
+            // Cột giá Ungraded (thẻ thường) thường là td.used_price
+            val ungradedText = row.selectFirst("td.used_price")?.text()?.trim() ?: ""
+            val priceStr = priceRegex.find(ungradedText)?.groupValues?.get(1)?.replace(",", "") ?: continue
             val price = priceStr.toDoubleOrNull() ?: continue
             if (price <= 0.0) continue
 
-            val date = soldRegex.find(el.text())?.groupValues?.get(1) ?: ""
-            val itemUrl = el.selectFirst("a[href*=/itm/]")?.absUrl("href")?.substringBefore("?") ?: ""
-            if (itemUrl.isNotEmpty() && !seenUrls.add(itemUrl)) continue
-
-            out.add(Sale(title, price, date, itemUrl))
+            out.add(Sale(fullTitle, price, "Giá thị trường (Ungraded)", itemUrl))
             if (out.size >= limit) break
         }
         return out

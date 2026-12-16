@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         }
 
         root.addView(label("Định Giá Thẻ (5–10 Last Sold)", 21f, true, "#111827"))
-        root.addView(label("Chụp ảnh thẻ qua Camera → Tự động thu thập 5–10 giao dịch bán gần nhất trên eBay (không cần tài khoản)", 13f, false, "#4B5563"))
+        root.addView(label("Chụp ảnh thẻ qua Camera → Tự động thu thập 5–10 giao dịch bán gần nhất (không cần tài khoản eBay)", 13f, false, "#4B5563"))
 
         // Card 1: Camera & Ảnh
         val card1 = LinearLayout(this).apply {
@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         queryInput = EditText(this).apply {
-            hint = "VD: match attax skill star lionel messi"
+            hint = "VD: donruss lionel messi"
             inputType = InputType.TYPE_CLASS_TEXT
             textSize = 15f
             background = roundedBg("#F9FAFB", "#D1D5DB", 8)
@@ -409,12 +409,10 @@ class MainActivity : ComponentActivity() {
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
-        Thread {
-            try {
-                val fetchRes = EbayClient.fetchLastSoldAuto(effectiveQ, limit)
-                runOnUiThread { showResult(fetchRes, rate, margin) }
-            } catch (e: Exception) {
-                runOnUiThread {
+        EbayClient.fetchLastSoldFullyAuto(this, effectiveQ, limit) { res ->
+            res.fold(
+                onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
+                onFailure = { e ->
                     progress.visibility = View.GONE
                     resultCard.visibility = View.VISIBLE
                     resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
@@ -422,8 +420,8 @@ class MainActivity : ComponentActivity() {
                     copyPriceBtn.visibility = View.GONE
                     resultText.text = "❌ Lỗi tra giá: ${e.message}"
                 }
-            }
-        }.start()
+            )
+        }
     }
 
     private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
