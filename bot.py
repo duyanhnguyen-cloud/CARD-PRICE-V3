@@ -22,6 +22,33 @@ HEADERS = {
 
 PRICE_RE = re.compile(r"\$\s?([0-9][0-9,]*\.?[0-9]*)")
 GRADED_RE = re.compile(r"\b(PSA|BGS|SGC|CGC)\s*\d", re.IGNORECASE)
+SET_STOPWORDS = {
+    "panini",
+    "topps",
+    "prizm",
+    "chrome",
+    "select",
+    "mosaic",
+    "donruss",
+    "optic",
+    "bowman",
+    "match",
+    "attax",
+    "world",
+    "cup",
+    "soccer",
+    "football",
+    "uefa",
+    "fifa",
+    "card",
+    "cards",
+    "base",
+    "silver",
+    "gold",
+    "rookie",
+    "star",
+    "skill",
+}
 
 
 def parse_price(text: str) -> float:
@@ -91,9 +118,9 @@ def matches_player(query: str, title: str) -> bool:
     tokens = [t for t in re.split(r"[\s\-]+", query.lower()) if len(t) >= 3]
     if not tokens:
         return True
-    # Bắt buộc tên cuối của cầu thủ (VD: messi, ronaldo, frimpong) có trong tiêu đề thẻ
-    last_name = tokens[-1]
-    return last_name in title.lower()
+    core = [t for t in tokens if t not in SET_STOPWORDS and not t.isdigit()]
+    target = core[-1] if core else tokens[-1]
+    return target in title.lower()
 
 
 def parse_detail_sales(soup: BeautifulSoup, base_url: str, limit: int) -> list[dict]:
@@ -136,19 +163,22 @@ def fetch_from_sportscardspro(
     session: requests.Session, query: str
 ) -> tuple[list[dict], bool]:
     search_url = (
-        f"[https://www.sportscardspro.com/search-products?q=](https://www.sportscardspro.com/search-products?q=){quote_plus(query)}&type=prices"
+        "https://www.sportscardspro.com/search-products"
+        f"?q={quote_plus(query)}&type=prices"
     )
     resp = session.get(search_url, headers=HEADERS, timeout=20)
     if is_blocked(resp.status_code, resp.text):
-        print(f"  [BLOCKED] SportsCardsPro HTTP {resp.status_code}, len={len(resp.text)}")
+        print(
+            f"  [BLOCKED] SportsCardsPro HTTP {resp.status_code}, len={len(resp.text)}",
+            flush=True,
+        )
         return [], True
     if resp.status_code != 200:
-        print(f"  [ERR] HTTP {resp.status_code}")
+        print(f"  [ERR] HTTP {resp.status_code}", flush=True)
         return [], False
 
     soup = BeautifulSoup(resp.text, "html.parser")
 
-    # Trường hợp redirect thẳng vào trang chi tiết 1 thẻ (/game/...)
     if "/game/" in resp.url:
         detail = parse_detail_sales(soup, resp.url, MAX_SALES_PER_CARD)
         return detail, False
@@ -157,7 +187,6 @@ def fetch_from_sportscardspro(
     if not rows:
         return [], False
 
-    # Ưu tiên lấy dòng đầu tiên khớp tên cầu thủ để vào trang chi tiết lấy giao dịch eBay Sold
     matched_row = None
     for row in rows:
         t_el = row.select_one("td.title a")
@@ -171,7 +200,10 @@ def fetch_from_sportscardspro(
         time.sleep(random.uniform(1.0, 2.0))
         d_resp = session.get(detail_url, headers=HEADERS, timeout=20)
         if is_blocked(d_resp.status_code, d_resp.text):
-            print(f"  [BLOCKED] Detail HTTP {d_resp.status_code}, len={len(d_resp.text)}")
+            print(
+                f"  [BLOCKED] Detail HTTP {d_resp.status_code}, len={len(d_resp.text)}",
+                flush=True,
+            )
             return [], True
         if d_resp.status_code == 200:
             d_soup = BeautifulSoup(d_resp.text, "html.parser")
@@ -179,7 +211,6 @@ def fetch_from_sportscardspro(
             if detail_sales:
                 return detail_sales, False
 
-    # Fallback: lấy giá thị trường (Ungraded) từ bảng kết quả nhưng vẫn lọc đúng tên cầu thủ
     fallback = []
     for row in rows:
         title_el = row.select_one("td.title a")
@@ -191,4 +222,93 @@ def fetch_from_sportscardspro(
         set_el = row.select_one("td.console a")
         set_name = set_el.get_text(strip=True) if set_el else ""
         full_title = f"{title} ({set_name})" if set_name else title
-        price_el = row.select_
+        price_el = row.select_one("td.used_price")
+        price_usd = parse_price(price_el.get_text(strip=True) if price_el else "")
+        if price_usd <= 0:
+            continue
+        fallback.append(
+            {
+                "title": full_title,
+                "price_usd": price_usd,
+                "sold_date": "Giá thị trường (Ungraded)",
+                "url": urljoin(resp.url, title_el.get("href", "")),
+            }
+        )
+        if len(fallback) >= MAX_SALES_PER_CARD:
+            break
+    return fallback, False
+
+
+def main() -> None:
+    test_card = os.getenv("TEST_CARD", "").strip().lower()
+    data = load_existing_data()
+    session = requests.Session(impersonate="chrome")
+
+    if test_card:
+        cards = [test_card]
+        next_cursor = None
+        print(f"[*] Chế độ TEST_CARD: {test_card}", flush=True)
+    else:
+        if not os.path.exists(CARDS_FILE):
+            print(f"[!] Không tìm thấy {CARDS_FILE}", flush=True)
+            return
+        with open(CARDS_FILE, "r", encoding="utf-8") as f:
+            all_cards = [line.strip().lower() for line in f if line.strip()]
+        if not all_cards:
+            print("[!] cards.txt rỗng.", flush=True)
+            return
+
+        start = load_cursor(len(all_cards))
+        end = min(start + BATCH_SIZE, len(all_cards))
+        cards = all_cards[start:end]
+        next_cursor = 0 if end >= len(all_cards) else end
+        print(
+            f"[*] Đang chạy lô thẻ {start} -> {end - 1} / {len(all_cards)}",
+            flush=True,
+        )
+
+    blocked_streak = 0
+    updated_count = 0
+
+    for card in cards:
+        print(f"[*] Đang cào dữ liệu cho thẻ: {card}", flush=True)
+        try:
+            sales, blocked = fetch_from_sportscardspro(session, card)
+            if blocked:
+                blocked_streak += 1
+                if blocked_streak >= 3:
+                    print(
+                        "[!] Bị chặn 3 lần liên tiếp -> dừng sớm để bảo vệ IP.",
+                        flush=True,
+                    )
+                    break
+                time.sleep(5)
+                continue
+
+            blocked_streak = 0
+            if sales:
+                data[card] = {"last_sold": sales}
+                updated_count += 1
+                print(
+                    f"  [+] Lưu {len(sales)} giao dịch (giá đầu: ${sales[0]['price_usd']})",
+                    flush=True,
+                )
+            else:
+                print("  [-] Chưa có giao dịch khớp.", flush=True)
+        except Exception as e:
+            print(f"  [ERR] {e}", flush=True)
+
+        time.sleep(random.uniform(2.0, 4.0))
+
+    save_output(data)
+    if next_cursor is not None and blocked_streak < 3:
+        save_cursor(next_cursor)
+        print(f"[*] Đã lưu cursor mới: {next_cursor}", flush=True)
+    print(
+        f"[*] Hoàn tất: cập nhật {updated_count} thẻ (tổng kho: {len(data)} thẻ).",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    main()
