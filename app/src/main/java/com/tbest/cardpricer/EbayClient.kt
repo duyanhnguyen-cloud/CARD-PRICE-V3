@@ -63,46 +63,87 @@ object EbayClient {
         val stream = ByteArrayOutputStream()
         val scaled = if (maxOf(bmp.width, bmp.height) > 1000) {
             val ratio = 1000.0 / maxOf(bmp.width, bmp.height)
-            Bitmap.createScaledBitmap(bmp, (bmp.width * ratio).toInt(), (bmp.height * ratio).toInt(), true)
+            Bitmap.createScaledBitmap(
+                bmp,
+                (bmp.width * ratio).toInt(),
+                (bmp.height * ratio).toInt(),
+                true
+            )
         } else {
             bmp
         }
         scaled.compress(Bitmap.CompressFormat.JPEG, 82, stream)
         val bytes = stream.toByteArray()
 
+        // 1. Thử tmpfiles.org (trả link trực tiếp /dl/ ổn định, không bị HTTP 412)
         try {
             val body = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
-                .addFormDataPart("files[]", "card.jpg", bytes.toRequestBody("image/jpeg".toMediaTypeOrNull()))
+                .addFormDataPart(
+                    "file",
+                    "card.jpg",
+                    bytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
+                )
                 .build()
             val req = Request.Builder()
-                .url("https://uguu.se/upload")
+                .url("https://tmpfiles.org/api/v1/upload")
                 .post(body)
                 .header("User-Agent", UA)
                 .build()
             val respStr = http.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) resp.body?.string() ?: "" else ""
             }
-            val urlMatch = Regex("""https:\\/\\/[^"'\s]+|https://[^"'\s]+""").find(respStr)
-            if (urlMatch != null) return urlMatch.value.replace("\\/", "/")
+            val urlMatch = Regex("""https:\\/\\/tmpfiles\.org\\/([0-9]+\/[^"'\s]+)|https://tmpfiles\.org/([0-9]+/[^"'\s]+)""").find(respStr)
+            if (urlMatch != null) {
+                val rawUrl = urlMatch.value.replace("\\/", "/")
+                return rawUrl.replace("tmpfiles.org/", "tmpfiles.org/dl/")
+            }
         } catch (_: Exception) {}
 
-        val body2 = MultipartBody.Builder()
+        // 2. Dự phòng uguu.se
+        try {
+            val body2 = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart(
+                    "files[]",
+                    "card.jpg",
+                    bytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
+                )
+                .build()
+            val req2 = Request.Builder()
+                .url("https://uguu.se/upload")
+                .post(body2)
+                .header("User-Agent", UA)
+                .header("Origin", "https://uguu.se")
+                .header("Referer", "https://uguu.se/")
+                .build()
+            val respStr2 = http.newCall(req2).execute().use { resp ->
+                if (resp.isSuccessful) resp.body?.string() ?: "" else ""
+            }
+            val urlMatch2 = Regex("""https:\\/\\/[^"'\s]+|https://[^"'\s]+""").find(respStr2)
+            if (urlMatch2 != null) return urlMatch2.value.replace("\\/", "/")
+        } catch (_: Exception) {}
+
+        // 3. Dự phòng 0x0.st
+        val body3 = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
-            .addFormDataPart("reqtype", "fileupload")
-            .addFormDataPart("fileToUpload", "card.jpg", bytes.toRequestBody("image/jpeg".toMediaTypeOrNull()))
+            .addFormDataPart(
+                "file",
+                "card.jpg",
+                bytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
+            )
             .build()
-        val req2 = Request.Builder()
-            .url("https://catbox.moe/user/api.php")
-            .post(body2)
-            .header("User-Agent", UA)
+        val req3 = Request.Builder()
+            .url("https://0x0.st")
+            .post(body3)
+            .header("User-Agent", "CardPricer/1.0")
             .build()
-        val url2 = http.newCall(req2).execute().use { resp ->
+        val url3 = http.newCall(req3).execute().use { resp ->
             if (!resp.isSuccessful) throw RuntimeException("Lỗi máy chủ nhận diện ảnh (HTTP ${resp.code})")
             resp.body?.string()?.trim() ?: ""
         }
-        if (!url2.startsWith("http")) throw RuntimeException("Không nhận được phản hồi từ máy chủ ảnh.")
-        return url2
+        if (!url3.startsWith("http")) throw RuntimeException("Không nhận được phản hồi từ máy chủ ảnh.")
+        return url3
     }
 
     private fun queryVisualMatches(imageUrl: String): List<VisualMatch> {
@@ -182,7 +223,7 @@ object EbayClient {
         queryCandidates.add(primaryQuery)
         val parts = primaryQuery.split(" ").filter { it.length >= 3 }
         if (parts.size >= 2) {
-            queryCandidates.add("${parts[parts.size - 2]} ${parts.last()}")
+            queryCandidates.add("${parts[parts.size - 2]}${parts.last()}")
         }
 
         val mainHandler = Handler(Looper.getMainLooper())
@@ -247,143 +288,4 @@ object EbayClient {
         val qTokens = qLower.split(" ").filter { it.length >= 2 }.toSet()
         if (qTokens.isEmpty()) return null
 
-        var bestKey: String? = null
-        var bestScore = 0.0
-
-        val keys = dataObj.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            val kLower = k.lowercase(Locale.ROOT).trim()
-
-            if (kLower == qLower) {
-                bestKey = k
-                bestScore = 1.0
-                break
-            }
-
-            val kTokens = kLower.split(" ").filter { it.length >= 2 }.toSet()
-            val union = qTokens.union(kTokens).size
-            val common = qTokens.intersect(kTokens).size
-            val jaccard = if (union > 0) common.toDouble() / union else 0.0
-
-            val qLast = qTokens.last()
-            val kHasPlayer = kTokens.contains(qLast)
-
-            if (kHasPlayer && jaccard >= 0.75 && jaccard > bestScore) {
-                bestScore = jaccard
-                bestKey = k
-            }
-        }
-
-        val matchedKey = bestKey ?: return null
-        val cardObj = dataObj.optJSONObject(matchedKey) ?: return null
-        val soldArr = cardObj.optJSONArray("last_sold") ?: return null
-
-        val sales = ArrayList<Sale>()
-        for (i in 0 until minOf(soldArr.length(), limit)) {
-            val item = soldArr.optJSONObject(i) ?: continue
-            val title = item.optString("title", "")
-            val price = item.optDouble("price_usd", 0.0)
-            val date = item.optString("sold_date", "")
-            val url = item.optString("url", "")
-            if (title.isNotEmpty() && price > 0.0) {
-                sales.add(Sale(title, price, date, url))
-            }
-        }
-
-        if (sales.isEmpty()) return null
-        val timeNote = if (updatedAt.isNotEmpty()) " • $updatedAt" else ""
-        return FetchResult(
-            sales = sales,
-            isSoldData = true,
-            sourceName = "Bot eBay Hàng Giờ ($matchedKey$timeNote)"
-        )
-    }
-
-    private fun fetchDetailedSoldFromPriceCharting(domain: String, query: String, limit: Int): List<Sale> {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        val searchUrl = "https://$domain/search-products?q=$encoded&type=prices"
-        val req = Request.Builder()
-            .url(searchUrl)
-            .header("User-Agent", UA)
-            .header("Accept", "text/html,application/xhtml+xml")
-            .header("Accept-Language", "en-US,en;q=0.9")
-            .build()
-
-        val finalUrl: String
-        val html = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return emptyList()
-            finalUrl = resp.request.url.toString()
-            resp.body?.string() ?: ""
-        }
-
-        val doc = Jsoup.parse(html, finalUrl)
-        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
-
-        if (finalUrl.contains("/game/")) {
-            val detailSales = parsePriceChartingDetailSales(doc, limit)
-            if (detailSales.isNotEmpty()) return detailSales
-        }
-
-        val rows = doc.select("table#games_table tbody tr, table.hoverable-rows tbody tr")
-        val firstCardLink = rows.firstOrNull()?.selectFirst("td.title a")?.absUrl("href")
-        if (!firstCardLink.isNullOrEmpty()) {
-            try {
-                val detailReq = Request.Builder()
-                    .url(firstCardLink)
-                    .header("User-Agent", UA)
-                    .header("Accept", "text/html,application/xhtml+xml")
-                    .build()
-                val detailHtml = http.newCall(detailReq).execute().use { r ->
-                    if (r.isSuccessful) r.body?.string() ?: "" else ""
-                }
-                if (detailHtml.isNotEmpty()) {
-                    val detailDoc = Jsoup.parse(detailHtml, firstCardLink)
-                    val detailSales = parsePriceChartingDetailSales(detailDoc, limit)
-                    if (detailSales.isNotEmpty()) return detailSales
-                }
-            } catch (_: Exception) {}
-        }
-
-        val out = ArrayList<Sale>()
-        for (row in rows) {
-            val titleEl = row.selectFirst("td.title a") ?: continue
-            val title = titleEl.text().trim()
-            val setEl = row.selectFirst("td.console a")?.text()?.trim() ?: ""
-            val fullTitle = if (setEl.isNotEmpty()) "$title ($setEl)" else title
-            val itemUrl = titleEl.absUrl("href")
-
-            val ungradedText = row.selectFirst("td.used_price")?.text()?.trim() ?: ""
-            val priceStr = priceRegex.find(ungradedText)?.groupValues?.get(1)?.replace(",", "") ?: continue
-            val price = priceStr.toDoubleOrNull() ?: continue
-            if (price <= 0.0) continue
-
-            out.add(Sale(fullTitle, price, "Giá thị trường (Ungraded)", itemUrl))
-            if (out.size >= limit) break
-        }
-        return out
-    }
-
-    private fun parsePriceChartingDetailSales(doc: org.jsoup.nodes.Document, limit: Int): List<Sale> {
-        val out = ArrayList<Sale>()
-        val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
-        val saleRows = doc.select("div#completed-auctions-used tbody tr, table.sales tbody tr, tr[id^=ebay-]")
-        for (r in saleRows) {
-            val dateText = r.selectFirst("td.date")?.text()?.trim() ?: ""
-            val titleEl = r.selectFirst("td.title a, a[href*=ebay.com]")
-            val title = titleEl?.text()?.trim() ?: r.selectFirst("td.title")?.text()?.trim() ?: continue
-            if (title.length < 4) continue
-            if (Regex("""\b(PSA|BGS|SGC|CGC)\s*\d""", RegexOption.IGNORE_CASE).containsMatchIn(title)) continue
-
-            val priceText = r.selectFirst("td.numeric, td.price")?.text() ?: r.text()
-            val priceStr = priceRegex.find(priceText)?.groupValues?.get(1)?.replace(",", "") ?: continue
-            val price = priceStr.toDoubleOrNull() ?: continue
-            if (price <= 0.0) continue
-
-            val url = titleEl?.absUrl("href") ?: ""
-            out.add(Sale(title, price, dateText, url))
-            if (out.size >= limit) break
-        }
-        return out
-    }
-}
+        var
