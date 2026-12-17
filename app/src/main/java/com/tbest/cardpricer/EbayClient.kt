@@ -135,7 +135,6 @@ object EbayClient {
                 for (el in candidates) {
                     val rawTitle = el.text().trim()
                     if (rawTitle.length < 6 || rawTitle.length > 140) continue
-                    // Bỏ qua kết quả chứa chữ Kirin (tiếng Nga) hoặc chỉ là tên domain
                     if (Regex("""[\u0400-\u04FF]""").containsMatchIn(rawTitle)) continue
                     val lower = rawTitle.lowercase(Locale.ROOT)
                     if (lower == "ebay.com" || lower.contains("yandex") || lower.contains("bing") || lower.contains("sign in")) continue
@@ -244,7 +243,7 @@ object EbayClient {
         val updatedAt = root.optString("updated_at", "")
         val dataObj = root.optJSONObject("data") ?: return null
 
-        val qLower = query.lowercase(Locale.ROOT)
+        val qLower = query.lowercase(Locale.ROOT).trim()
         val qTokens = qLower.split(" ").filter { it.length >= 2 }.toSet()
         if (qTokens.isEmpty()) return null
 
@@ -254,17 +253,24 @@ object EbayClient {
         val keys = dataObj.keys()
         while (keys.hasNext()) {
             val k = keys.next()
-            val kLower = k.lowercase(Locale.ROOT)
-            if (kLower == qLower || kLower.contains(qLower) || qLower.contains(kLower)) {
+            val kLower = k.lowercase(Locale.ROOT).trim()
+
+            if (kLower == qLower) {
                 bestKey = k
                 bestScore = 1.0
                 break
             }
+
             val kTokens = kLower.split(" ").filter { it.length >= 2 }.toSet()
+            val union = qTokens.union(kTokens).size
             val common = qTokens.intersect(kTokens).size
-            val score = common.toDouble() / minOf(qTokens.size, kTokens.size)
-            if (score >= 0.5 && score > bestScore) {
-                bestScore = score
+            val jaccard = if (union > 0) common.toDouble() / union else 0.0
+
+            val qLast = qTokens.last()
+            val kHasPlayer = kTokens.contains(qLast)
+
+            if (kHasPlayer && jaccard >= 0.75 && jaccard > bestScore) {
+                bestScore = jaccard
                 bestKey = k
             }
         }
