@@ -1,280 +1,250 @@
-import os
-import re
 import json
-import csv
+import os
+import random
+import re
 import time
-import statistics
-from datetime import datetime, timezone, timedelta
-from urllib.parse import quote_plus
+from datetime import datetime, timezone
+from urllib.parse import quote_plus, urljoin
+
 import requests
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
 
-VN_TZ = timezone(timedelta(hours=7))
-USD_TO_VND = float(os.getenv("USD_TO_VND", "26000"))
-GBP_TO_USD = 1.28
-CAD_TO_USD = 0.72
-LIMIT_SOLD = int(os.getenv("LIMIT_SOLD", "10"))
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+CARDS_FILE = "cards.txt"
+OUTPUT_JSON = "latest_prices.json"
+CURSOR_FILE = "cursor.txt"
+BATCH_SIZE = int(os.getenv("BATCH_SIZE", "40"))
+MAX_SALES_PER_CARD = 10
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+PRICE_RE = re.compile(r"\$\s?([0-9][0-9,]*\.?[0-9]*)")
+GRADED_RE = re.compile(r"\b(PSA|BGS|SGC|CGC)\s*\d", re.IGNORECASE)
 
 
-def load_queries(path="cards.txt"):
-    if not os.path.exists(path):
-        return ["donruss lionel messi"]
-    with open(path, "r", encoding="utf-8") as f:
-        return [line.strip() for line in f if line.strip() and not line.strip().startswith("#")]
+def parse_price(text: str) -> float:
+    m = PRICE_RE.search(text or "")
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(1).replace(",", ""))
+    except ValueError:
+        return 0.0
 
 
-def parse_ebay_any_domain(html, currency_rate=1.0, domain="ebay.com"):
-    soup = BeautifulSoup(html, "html.parser")
-    items = soup.select("li.s-item, li.s-card, div.s-item__wrapper")
+def load_existing_data() -> dict:
+    if not os.path.exists(OUTPUT_JSON):
+        return {}
+    try:
+        with open(OUTPUT_JSON, "r", encoding="utf-8") as f:
+            obj = json.load(f)
+            return obj.get("data", {}) if isinstance(obj, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_output(data: dict) -> None:
+    payload = {
+        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "total_cards": len(data),
+        "data": data,
+    }
+    with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+def load_cursor(total: int) -> int:
+    if total <= 0 or not os.path.exists(CURSOR_FILE):
+        return 0
+    try:
+        val = int(open(CURSOR_FILE, "r", encoding="utf-8").read().strip())
+        return val if 0 <= val < total else 0
+    except Exception:
+        return 0
+
+
+def save_cursor(pos: int) -> None:
+    with open(CURSOR_FILE, "w", encoding="utf-8") as f:
+        f.write(str(pos))
+
+
+def is_blocked(status_code: int, text: str) -> bool:
+    if status_code in (403, 429, 503):
+        return True
+    low = (text or "").lower()
+    return "captcha" in low or "access denied" in low or "cloudflare" in low
+
+
+def matches_player(query: str, title: str) -> bool:
+    tokens = [t for t in re.split(r"[\s\-]+", query.lower()) if len(t) >= 3]
+    if not tokens:
+        return True
+    # Bắt buộc tên cuối của cầu thủ (VD: messi, ronaldo, frimpong) có trong tiêu đề thẻ
+    last_name = tokens[-1]
+    return last_name in title.lower()
+
+
+def parse_detail_sales(soup: BeautifulSoup, base_url: str, limit: int) -> list[dict]:
     sales = []
-    seen = set()
-
-    for el in items:
-        title_el = el.select_one(".s-item__title, .s-card__title, [role=heading]")
-        if not title_el:
+    rows = soup.select("div#completed-auctions-used tbody tr, table.sales tbody tr, tr[id^=ebay-]")
+    for r in rows:
+        date_el = r.select_one("td.date")
+        date_text = date_el.get_text(strip=True) if date_el else ""
+        title_el = r.select_one("td.title a, a[href*=ebay.com]")
+        title = title_el.get_text(strip=True) if title_el else (
+            r.select_one("td.title").get_text(strip=True) if r.select_one("td.title") else ""
+        )
+        if len(title) < 4 or GRADED_RE.search(title):
             continue
-        title = title_el.get_text(" ", strip=True).replace("New Listing", "").strip()
-        if not title or "Shop on eBay" in title or "Results matching fewer words" in title:
-            continue
-
-        if re.search(r"\b(PSA|BGS|SGC|CGC)\s*\d", title, re.IGNORECASE):
-            continue
-
-        price_el = el.select_one(".s-item__price, .s-card__price")
-        if not price_el:
-            continue
-        price_text = price_el.get_text(" ", strip=True)
-        if " to " in price_text.lower():
-            continue
-
-        # Bắt giá USD ($), GBP (£) hoặc CAD (C $) và quy đổi chuẩn về USD
-        m_usd = re.search(r"(?:US\s?)?\$\s?([0-9][0-9,]*\.?[0-9]*)", price_text)
-        m_gbp = re.search(r"£\s?([0-9][0-9,]*\.?[0-9]*)", price_text)
-        if m_usd:
-            raw_val = float(m_usd.group(1).replace(",", ""))
-            rate = 0.72 if "C $" in price_text or "ebay.ca" in domain else 1.0
-            price_usd = round(raw_val * rate, 2)
-        elif m_gbp:
-            raw_val = float(m_gbp.group(1).replace(",", ""))
-            price_usd = round(raw_val * GBP_TO_USD, 2)
-        else:
-            continue
-
+        price_el = r.select_one("td.numeric, td.price")
+        price_usd = parse_price(price_el.get_text(strip=True) if price_el else r.get_text(" ", strip=True))
         if price_usd <= 0:
             continue
-
-        m_date = re.search(r"Sold\s+([A-Z][a-z]{2}\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4})", el.get_text(" "))
-        sold_date = m_date.group(1) if m_date else domain
-
-        link_el = el.select_one("a[href*='/itm/']")
-        url = link_el["href"].split("?")[0] if link_el and link_el.has_attr("href") else ""
-        if url and url in seen:
-            continue
-        if url:
-            seen.add(url)
-
+        href = urljoin(base_url, title_el.get("href", "")) if title_el else base_url
         sales.append({
             "title": title,
             "price_usd": price_usd,
-            "sold_date": sold_date,
-            "url": url,
+            "sold_date": date_text,
+            "url": href,
         })
+        if len(sales) >= limit:
+            break
     return sales
 
 
-def parse_bing_shopping_or_web(html):
-    soup = BeautifulSoup(html, "html.parser")
-    sales = []
-    seen = set()
-    for res in soup.select("li.b_algo, div.br-card, li.br-item"):
-        title_el = res.select_one("h2 a, a.br-title, a")
+def fetch_from_sportscardspro(session: requests.Session, query: str) -> tuple[list[dict], bool]:
+    search_url = f"https://www.sportscardspro.com/search-products?q={quote_plus(query)}&type=prices"
+    resp = session.get(search_url, headers=HEADERS, timeout=20)
+    if is_blocked(resp.status_code, resp.text):
+        print(f"  [BLOCKED] SportsCardsPro HTTP {resp.status_code}, len={len(resp.text)}")
+        return [], True
+    if resp.status_code != 200:
+        print(f"  [ERR] HTTP {resp.status_code}")
+        return [], False
+
+    soup = BeautifulSoup(resp.text, "html.parser")
+
+    # Trường hợp redirect thẳng vào trang chi tiết 1 thẻ (/game/...)
+    if "/game/" in resp.url:
+        detail = parse_detail_sales(soup, resp.url, MAX_SALES_PER_CARD)
+        return detail, False
+
+    rows = soup.select("table#games_table tbody tr, table.hoverable-rows tbody tr")
+    if not rows:
+        return [], False
+
+    # Ưu tiên lấy dòng đầu tiên khớp tên cầu thủ để vào trang chi tiết lấy giao dịch eBay Sold
+    matched_row = None
+    for row in rows:
+        t_el = row.select_one("td.title a")
+        if t_el and matches_player(query, t_el.get_text(strip=True)):
+            matched_row = row
+            break
+
+    if matched_row:
+        link_el = matched_row.select_one("td.title a")
+        detail_url = urljoin(resp.url, link_el.get("href", ""))
+        time.sleep(random.uniform(1.0, 2.0))
+        d_resp = session.get(detail_url, headers=HEADERS, timeout=20)
+        if is_blocked(d_resp.status_code, d_resp.text):
+            print(f"  [BLOCKED] Detail HTTP {d_resp.status_code}")
+            return [], True
+        if d_resp.status_code == 200:
+            d_soup = BeautifulSoup(d_resp.text, "html.parser")
+            detail_sales = parse_detail_sales(d_soup, detail_url, MAX_SALES_PER_CARD)
+            if detail_sales:
+                return detail_sales, False
+
+    # Fallback: lấy giá thị trường (Ungraded) từ bảng kết quả nhưng vẫn lọc đúng tên cầu thủ
+    fallback = []
+    for row in rows:
+        title_el = row.select_one("td.title a")
         if not title_el:
             continue
-        title = title_el.get_text(" ", strip=True).replace(" | eBay", "").strip()
-        if len(title) < 6 or re.search(r"\b(PSA|BGS|SGC|CGC)\s*\d", title, re.IGNORECASE):
+        title = title_el.get_text(strip=True)
+        if not matches_player(query, title):
             continue
-        full_text = res.get_text(" ", strip=True)
-        m_price = re.search(r"\$\s?([0-9][0-9,]*\.[0-9]{2})", full_text)
-        if not m_price:
+        set_el = row.select_one("td.console a")
+        set_name = set_el.get_text(strip=True) if set_el else ""
+        full_title = f"{title} ({set_name})" if set_name else title
+        price_el = row.select_one("td.used_price")
+        price_usd = parse_price(price_el.get_text(strip=True) if price_el else "")
+        if price_usd <= 0:
             continue
-        price = float(m_price.group(1).replace(",", ""))
-        if price <= 0 or price > 5000:
-            continue
-        url = title_el["href"] if title_el.has_attr("href") else ""
-        key = title.lower()[:50]
-        if key in seen:
-            continue
-        seen.add(key)
-        sales.append({
-            "title": title,
-            "price_usd": price,
-            "sold_date": "eBay Market",
-            "url": url,
+        fallback.append({
+            "title": full_title,
+            "price_usd": price_usd,
+            "sold_date": "Giá thị trường (Ungraded)",
+            "url": urljoin(resp.url, title_el.get("href", "")),
         })
-    return sales
+        if len(fallback) >= MAX_SALES_PER_CARD:
+            break
+    return fallback, False
 
 
-def scrape_all(queries):
-    results = {}
-    ebay_domains = ["www.ebay.co.uk", "www.ebay.ca", "www.ebay.com.au", "www.ebay.com"]
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
-        )
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
-            locale="en-GB",
-            viewport={"width": 1366, "height": 768},
-        )
-        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-        page = context.new_page()
-
-        for q in queries:
-            print(f"\n[*] Đang cào dữ liệu cho thẻ: {q}")
-            sales = []
-            encoded = quote_plus(f"{q} -PSA -BGS -SGC -CGC")
-
-            # Thử lần lượt các cổng eBay quốc tế (UK/CA/AU thường không chặn IP GitHub như .com)
-            for domain in ebay_domains:
-                url = f"https://{domain}/sch/i.html?_nkw={encoded}&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13"
-                try:
-                    resp = page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                    page.wait_for_timeout(2000)
-                    html = page.content()
-                    status = resp.status if resp else 0
-                    blocked = ("Pardon Our Interruption" in html) or ("captcha" in html.lower())
-                    print(f"    - {domain}: HTTP {status}, len={len(html)}, blocked={blocked}")
-                    if not blocked and status == 200:
-                        parsed = parse_ebay_any_domain(html, domain=domain)
-                        if parsed:
-                            sales = parsed[:LIMIT_SOLD]
-                            print(f"    -> THÀNH CÔNG từ {domain}: lấy được {len(sales)} giao dịch Last Sold!")
-                            break
-                except Exception as e:
-                    print(f"    - {domain} lỗi: {e}")
-
-            # Dự phòng cuối cùng qua Bing Search Index (không bao giờ chặn IP Azure/GitHub)
-            if not sales:
-                try:
-                    bing_q = quote_plus(f'site:ebay.com/itm "{q}" sold')
-                    page.goto(f"https://www.bing.com/search?q={bing_q}", wait_until="domcontentloaded", timeout=25000)
-                    page.wait_for_timeout(2000)
-                    bing_sales = parse_bing_shopping_or_web(page.content())
-                    if bing_sales:
-                        sales = bing_sales[:LIMIT_SOLD]
-                        print(f"    -> THÀNH CÔNG từ Bing Index: lấy được {len(sales)} giao dịch!")
-                except Exception as e:
-                    print(f"    - Bing lỗi: {e}")
-
-            results[q.lower()] = sales
-            for idx, s in enumerate(sales[:5], 1):
-                print(f"       #{idx}: ${s['price_usd']} | {s['sold_date']} | {s['title'][:65]}")
-            time.sleep(1.5)
-
-        browser.close()
-    return results
-
-
-def calc_stats(sales):
-    if not sales:
-        return None
-    prices = sorted(s["price_usd"] for s in sales)
-    median_usd = statistics.median(prices)
-    mean_usd = statistics.mean(prices)
-    return {
-        "count": len(prices),
-        "median_usd": round(median_usd, 2),
-        "mean_usd": round(mean_usd, 2),
-        "low_usd": round(min(prices), 2),
-        "high_usd": round(max(prices), 2),
-        "median_vnd": round(median_usd * USD_TO_VND),
-    }
-
-
-def save_outputs(new_data, timestamp_str):
-    merged = {}
-    if os.path.exists("latest_prices.json"):
-        try:
-            with open("latest_prices.json", "r", encoding="utf-8") as f:
-                old = json.load(f)
-                if isinstance(old.get("data"), dict):
-                    merged.update(old["data"])
-        except Exception:
-            pass
-
-    for k, v in new_data.items():
-        if v.get("last_sold"):
-            merged[k] = v
-
-    with open("latest_prices.json", "w", encoding="utf-8") as f:
-        json.dump(
-            {"updated_at": timestamp_str, "usd_to_vnd": USD_TO_VND, "data": merged},
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-    csv_exists = os.path.exists("price_history.csv")
-    with open("price_history.csv", "a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        if not csv_exists:
-            writer.writerow(["Thoi_Gian", "Ten_The", "So_Mau", "Trung_Vi_USD", "Trung_Vi_VND", "Thap_Nhat_USD", "Cao_Nhat_USD"])
-        for query, info in new_data.items():
-            st = info["stats"]
-            if st:
-                writer.writerow([
-                    timestamp_str, query, st["count"],
-                    st["median_usd"], st["median_vnd"], st["low_usd"], st["high_usd"],
-                ])
-
-
-def send_telegram(all_data, timestamp_str):
-    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        return
-    lines = [f"📊 <b>BÁO CÁO GIÁ THẺ EBAY ({timestamp_str})</b>\n"]
-    for query, info in all_data.items():
-        st = info["stats"]
-        if not st:
-            continue
-        vnd_fmt = f"{st['median_vnd']:,}".replace(",", ".")
-        lines.append(
-            f"🃏 <b>{query}</b>\n"
-            f"   💰 Trung vị ({st['count']} Last Sold): <b>${st['median_usd']}</b> (≈ <b>{vnd_fmt}đ</b>)\n"
-            f"   📉 Khoảng giá: ${st['low_usd']} – ${st['high_usd']}"
-        )
-    if len(lines) == 1:
-        return
-    try:
-        requests.post(
-            f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
-            json={"chat_id": TELEGRAM_CHAT_ID, "text": "\n".join(lines), "parse_mode": "HTML"},
-            timeout=15,
-        )
-    except Exception as e:
-        print(f"[!] Lỗi gửi Telegram: {e}")
-
-
-def main():
-    now_vn = datetime.now(VN_TZ).strftime("%Y-%m-%d %H:%M")
+def main() -> None:
     test_card = os.getenv("TEST_CARD", "").strip()
-    queries = [test_card] if test_card else load_queries()
-    raw_results = scrape_all(queries)
+    data = load_existing_data()
+    session = requests.Session()
 
-    all_data = {}
-    for q, sales in raw_results.items():
-        st = calc_stats(sales)
-        all_data[q] = {"stats": st, "last_sold": sales}
-        if st:
-            print(f"=== KẾT QUẢ [{q}]: Trung vị ${st['median_usd']} (~{st['median_vnd']:,}đ) từ {st['count']} giao dịch ===")
+    if test_card:
+        cards = [test_card]
+        next_cursor = None
+        print(f"[*] Chế độ TEST_CARD: {test_card}")
+    else:
+        if not os.path.exists(CARDS_FILE):
+            print(f"[!] Không tìm thấy {CARDS_FILE}")
+            return
+        with open(CARDS_FILE, "r", encoding="utf-8") as f:
+            all_cards = [line.strip().lower() for line in f if line.strip()]
+        if not all_cards:
+            print("[!] cards.txt rỗng.")
+            return
 
-    save_outputs(all_data, now_vn)
-    send_telegram(all_data, now_vn)
-    print("[✓] Hoàn tất cập nhật dữ liệu!")
+        start = load_cursor(len(all_cards))
+        end = min(start + BATCH_SIZE, len(all_cards))
+        cards = all_cards[start:end]
+        next_cursor = 0 if end >= len(all_cards) else end
+        print(f"[*] Đang chạy lô thẻ {start} -> {end - 1} / {len(all_cards)}")
+
+    blocked_streak = 0
+    updated_count = 0
+
+    for card in cards:
+        print(f"[*] Đang cào dữ liệu cho thẻ: {card}")
+        try:
+            sales, blocked = fetch_from_sportscardspro(session, card)
+            if blocked:
+                blocked_streak += 1
+                if blocked_streak >= 3:
+                    print("[!] Bị chặn 3 lần liên tiếp -> dừng sớm để bảo vệ IP.")
+                    break
+                time.sleep(5)
+                continue
+
+            blocked_streak = 0
+            if sales:
+                data[card] = {"last_sold": sales}
+                updated_count += 1
+                print(f"  [+] Lưu {len(sales)} giao dịch (giá đầu: ${sales[0]['price_usd']})")
+            else:
+                print("  [-] Chưa có giao dịch khớp.")
+        except Exception as e:
+            print(f"  [ERR] {e}")
+
+        time.sleep(random.uniform(2.0, 4.0))
+
+    save_output(data)
+    if next_cursor is not None and blocked_streak < 3:
+        save_cursor(next_cursor)
+        print(f"[*] Đã lưu cursor mới: {next_cursor}")
+    print(f"[*] Hoàn tất: cập nhật {updated_count} thẻ (tổng kho: {len(data)} thẻ).")
 
 
 if __name__ == "__main__":
