@@ -31,7 +31,7 @@ data class FetchResult(
 object EbayClient {
 
     private const val BOT_JSON_URL =
-        "https://raw.githubusercontent.com/duyanhnguyen-cloud/CARD-PRICE-V3/main/latest_prices.json"
+        "https://raw.githubusercontent.com/duyanhnguyen-cloud/card-pricer/main/latest_prices.json"
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
