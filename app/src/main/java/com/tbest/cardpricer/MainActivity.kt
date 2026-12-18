@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
 
-        visualScanBtn = styledButton("👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)", "#7C3AED") {
+        visualScanBtn = styledButton("👁️ Nhận diện lại bằng AI (Vision)", "#7C3AED") {
             runInAppVisualRecognition()
         }.apply {
             visibility = View.GONE
@@ -317,7 +317,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleImage(uri: Uri) {
-        ocrLabel.text = "⏳ Đang phân tích ảnh thẻ..."
+        ocrLabel.text = "⏳ Đang đọc file ảnh (mẹo: đặt 1 thẻ ở giữa khung)..."
         visualResultsBox.removeAllViews()
         visualResultsBox.visibility = View.GONE
         Thread {
@@ -331,28 +331,27 @@ class MainActivity : ComponentActivity() {
                 preview.visibility = View.VISIBLE
                 preview.setImageBitmap(bmp)
                 visualScanBtn.visibility = View.VISIBLE
-                runOcrAndAutoPrice(bmp)
+                runInAppVisualRecognition()
             }
         }.start()
     }
 
-    private fun runOcrAndAutoPrice(bmp: Bitmap) {
+    private fun runOcrFallback(bmp: Bitmap) {
+        ocrLabel.text = "⏳ Đang thử đọc chữ dự phòng (OCR)..."
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bmp, 0))
             .addOnSuccessListener { result ->
-                val text = result.text
-                val query = QueryBuilder.fromOcr(text)
+                val query = QueryBuilder.fromOcr(result.text)
                 if (query.isNotBlank()) {
                     queryInput.setText(query)
-                    ocrLabel.text = "✅ Đã nhận diện thẻ: $query"
+                    ocrLabel.text = "ℹ️ OCR dự phòng: $query"
                     search()
                 } else {
-                    ocrLabel.text = "⚠️ Ít chữ trên ảnh — đang tự động nhận diện bằng hình ảnh..."
-                    runInAppVisualRecognition()
+                    ocrLabel.text = "⚠️ OCR không đọc được chữ rõ trên thẻ."
                 }
             }
             .addOnFailureListener {
-                runInAppVisualRecognition()
+                ocrLabel.text = "⚠️ OCR dự phòng gặp lỗi."
             }
     }
 
@@ -364,58 +363,94 @@ class MainActivity : ComponentActivity() {
         }
 
         visualScanBtn.isEnabled = false
-        visualScanBtn.text = "⏳ Đang nhận diện hình ảnh thẻ..."
+        visualScanBtn.text = "⏳ Đang nhận diện thẻ bằng Vision AI..."
+        ocrLabel.text = "⏳ Đang gửi ảnh để AI phân tích hình ảnh thẻ..."
         visualResultsBox.removeAllViews()
         visualResultsBox.visibility = View.VISIBLE
-        visualResultsBox.addView(label("⏳ Đang đối chiếu hình ảnh thẻ...", 13f, false, "#6D28D9"))
+        visualResultsBox.addView(label("⏳ Đang đối chiếu hình ảnh thẻ bằng Vision AI...", 13f, false, "#6D28D9"))
 
-        EbayClient.identifyCardByImageInApp(bmp) { res ->
+        VisionClient.identifyCard(bmp) { res ->
             visualScanBtn.isEnabled = true
-            visualScanBtn.text = "👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)"
+            visualScanBtn.text = "👁️ Nhận diện lại bằng AI (Vision)"
             visualResultsBox.removeAllViews()
 
             res.fold(
-                onSuccess = { matches ->
-                    if (matches.isEmpty()) {
+                onSuccess = { card ->
+                    if (!card.isCard || (card.player.isBlank() && card.searchQuery.isBlank())) {
+                        ocrLabel.text = "⚠️ Không thấy thẻ rõ ràng trong ảnh."
                         visualResultsBox.addView(label(
-                            "Không tìm thấy mẫu thẻ trùng khớp hình ảnh. Bạn có thể gõ tên cầu thủ vào ô bên dưới.",
+                            card.note.ifBlank { "Đặt 1 thẻ ngay giữa khung ảnh, đủ sáng rồi chụp lại." },
                             13f, false, "#92400E"
                         ))
                         return@fold
                     }
 
-                    visualResultsBox.addView(label("🎯 Kết quả nhận diện (bấm chọn để định giá ngay):", 13f, true, "#5B21B6"))
-                    matches.forEach { m ->
-                        val cardItem = LinearLayout(this).apply {
-                            orientation = LinearLayout.VERTICAL
-                            background = roundedBg("#F5F3FF", "#C4B5FD", 8)
-                            setPadding(dp(10), dp(8), dp(10), dp(8))
-                            setOnClickListener {
-                                queryInput.setText(m.cleanQuery)
-                                search()
-                            }
-                        }
-                        val titleTv = TextView(this).apply {
-                            text = "• ${m.title}"
-                            textSize = 13f
-                            setTypeface(typeface, Typeface.BOLD)
-                            setTextColor(Color.parseColor("#4C1D95"))
-                        }
-                        val subTv = TextView(this).apply {
-                            val hint = if (m.priceHint.isNotEmpty()) " • Giá tham khảo: ${m.priceHint}" else ""
-                            text = "Từ khóa chuẩn: [${m.cleanQuery}]$hint"
-                            textSize = 12f
-                            setTextColor(Color.parseColor("#6D28D9"))
-                        }
-                        cardItem.addView(titleTv)
-                        cardItem.addView(subTv)
-                        visualResultsBox.addView(cardItem, LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = dp(4) })
+                    val primaryQ = card.searchQuery.ifEmpty { card.shortQuery }.ifEmpty { card.summaryTitle() }
+                    val fallbackQ = card.shortQuery.takeIf { it.isNotBlank() && !it.equals(primaryQ, ignoreCase = true) }
+                    val confLabel = when (card.confidence) {
+                        "high" -> "Cao"
+                        "medium" -> "Trung bình"
+                        else -> "Thấp"
                     }
+
+                    val cardItem = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        background = roundedBg("#F5F3FF", "#C4B5FD", 8)
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                        setOnClickListener {
+                            queryInput.setText(primaryQ)
+                            search(fallbackQuery = fallbackQ)
+                        }
+                    }
+                    cardItem.addView(TextView(this).apply {
+                        text = "🎯 ${card.summaryTitle()}"
+                        textSize = 14f
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(Color.parseColor("#4C1D95"))
+                    })
+                    val meta = buildString {
+                        append("Độ tin cậy: $confLabel")
+                        if (card.subset.isNotEmpty()) append(" • Subset: ${card.subset}")
+                        if (card.cardNumber.isNotEmpty()) append(" • Mã: ${card.cardNumber}")
+                    }
+                    cardItem.addView(TextView(this).apply {
+                        text = meta
+                        textSize = 12f
+                        setTextColor(Color.parseColor("#5B21B6"))
+                    })
+                    if (card.note.isNotEmpty()) {
+                        cardItem.addView(TextView(this).apply {
+                            text = card.note
+                            textSize = 12f
+                            setTextColor(Color.parseColor("#6B7280"))
+                            setPadding(0, dp(2), 0, 0)
+                        })
+                    }
+                    visualResultsBox.addView(cardItem)
+
+                    if (fallbackQ != null) {
+                        val altBtn = styledButton("Tìm rộng hơn: $fallbackQ", "#EDE9FE", "#5B21B6") {
+                            queryInput.setText(fallbackQ)
+                            search()
+                        }
+                        visualResultsBox.addView(altBtn, LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(6) })
+                    }
+
+                    queryInput.setText(primaryQ)
+                    ocrLabel.text = "✅ AI nhận diện: ${card.summaryTitle()}"
+                    search(fallbackQuery = fallbackQ)
                 },
                 onFailure = { err ->
-                    visualResultsBox.addView(label("❌ Lỗi nhận diện hình ảnh: ${err.message}", 13f, false, "#991B1B"))
+                    ocrLabel.text = "⚠️ Không nhận diện được bằng AI."
+                    visualResultsBox.addView(label("❌ Lỗi Vision AI: ${err.message}", 13f, false, "#991B1B"))
+                    val ocrBtn = styledButton("Thử đọc chữ dự phòng (OCR)", "#E5E7EB", "#374151") {
+                        runOcrFallback(bmp)
+                    }
+                    visualResultsBox.addView(ocrBtn, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(6) })
                 }
             )
         }
@@ -449,7 +484,7 @@ class MainActivity : ComponentActivity() {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
     }
 
-    private fun search() {
+    private fun search(fallbackQuery: String? = null) {
         val rawQ = queryInput.text.toString().trim()
         if (rawQ.isEmpty()) { toast("Vui lòng chụp ảnh hoặc nhập tên thẻ trước"); return }
         val limit = if (radio5.isChecked) 5 else 10
@@ -470,12 +505,18 @@ class MainActivity : ComponentActivity() {
             res.fold(
                 onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
                 onFailure = { e ->
-                    progress.visibility = View.GONE
-                    resultCard.visibility = View.VISIBLE
-                    resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
-                    resultText.setTextColor(Color.parseColor("#991B1B"))
-                    copyPriceBtn.visibility = View.GONE
-                    resultText.text = "❌ ${e.message}"
+                    if (!fallbackQuery.isNullOrBlank() && !fallbackQuery.equals(rawQ, ignoreCase = true)) {
+                        ocrLabel.text = "ℹ️ Không khớp bản kèm mã số, tự thử tìm rộng: $fallbackQuery"
+                        queryInput.setText(fallbackQuery)
+                        search(fallbackQuery = null)
+                    } else {
+                        progress.visibility = View.GONE
+                        resultCard.visibility = View.VISIBLE
+                        resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
+                        resultText.setTextColor(Color.parseColor("#991B1B"))
+                        copyPriceBtn.visibility = View.GONE
+                        resultText.text = "❌ ${e.message}"
+                    }
                 }
             )
         }
@@ -491,7 +532,7 @@ class MainActivity : ComponentActivity() {
             resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
             resultText.setTextColor(Color.parseColor("#92400E"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "⚠️ Không tìm thấy giao dịch khớp. Hãy bấm '👁️ Nhận Diện Hình Ảnh Thẻ (Lens AI)' ở trên!"
+            resultText.text = "⚠️ Không tìm thấy giao dịch khớp. Hãy bấm '👁️ Nhận diện lại bằng AI (Vision)' ở trên!"
             return
         }
 
