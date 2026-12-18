@@ -42,7 +42,7 @@ data class VisionCardResult(
 object VisionClient {
 
     // Dán URL Cloudflare Worker của bạn vào đây (không chứa GEMINI_API_KEY)
-    const val WORKER_URL = "https://DAN-LINK-WORKER-CUA-BAN.workers.dev"
+    const val WORKER_URL = "https://card-vision-worker.duyanh-nguyen.workers.dev"
 
     // Để rỗng nếu không bật APP_TOKEN trên Worker
     private const val APP_TOKEN = ""
