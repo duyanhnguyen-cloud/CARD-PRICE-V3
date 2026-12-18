@@ -21,6 +21,24 @@ INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "0") == "1"
 
 HIT_TYPES = ("auto", "patch", "auto_relic")
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
+MARKET_LABEL = "Gi\u00e1 th\u1ecb tr\u01b0\u1eddng"
+
+
+def clean_cmp_set_name(raw: str) -> str:
+    s = ac.clean_set_name(raw)
+    s = re.sub(r"(?i)^prices\s+for\s+", "", s).strip()
+    s = re.sub(r"(?i)\s+soccer$", "", s).strip()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def is_market_label(sold_date: str) -> bool:
+    sd = (sold_date or "").lower()
+    return (
+        MARKET_LABEL.lower() in sd
+        or "gi\u00e3\u00a1" in sd
+        or "th\u00e1\u00bb" in sd
+        or "market price" in sd
+    )
 DIAG_RE = re.compile(
     r"\b(?:autos?|autographs?|signed|signatures?|relics?|patch(?:es)?|jerseys?|"
     r"memorabilia|mem|swatch(?:es)?|materials?|kit|shirt|threads?|fabric|worn|"
@@ -77,20 +95,16 @@ def is_cf_blocked(status: int, html: str) -> bool:
 
 
 def has_real_ebay(entry) -> bool:
-    if hasattr(ac, "has_real_ebay"):
-        try:
-            return bool(ac.has_real_ebay(entry))
-        except Exception:
-            pass
     if not isinstance(entry, dict):
         return False
     sales = entry.get("last_sold") or []
+    if not sales:
+        return False
     return any(
-        "giÃ¡ thá»‹ trÆ°á»ng" not in (s.get("sold_date") or "").lower()
+        not is_market_label(s.get("sold_date") or "")
         for s in sales
         if isinstance(s, dict)
     )
-
 
 def load_auto_consoles(path: str) -> list[str]:
     out = []
@@ -146,7 +160,7 @@ def scrape_console(
 
     soup0 = BeautifulSoup(html, "html.parser")
     h1_el = soup0.select_one("h1")
-    set_name = ac.clean_set_name(h1_el.get_text(" ", strip=True) if h1_el else console_url)
+    set_name = clean_cmp_set_name(h1_el.get_text(" ", strip=True) if h1_el else console_url)
     base_url = final_url.split("?")[0].split("#")[0].rstrip("/")
 
     seen_urls = set()
@@ -206,18 +220,23 @@ def load_existing_checklist() -> dict[str, dict]:
     if not os.path.exists(CHECKLIST_FILE):
         return {}
     try:
-        items = json.load(open(CHECKLIST_FILE, encoding="utf-8-sig"))
+        with open(CHECKLIST_FILE, encoding="utf-8-sig") as f:
+            items = json.load(f)
         out = {}
         for it in items:
             if isinstance(it, dict) and it.get("url"):
+                clean_sn = clean_cmp_set_name(it.get("set_name", ""))
+                title = re.sub(r"\s+", " ", (it.get("title") or "")).strip()
+                it["set_name"] = clean_sn
+                it["title"] = title
+                it["key"] = re.sub(r"\s+", " ", f"{clean_sn} {title}".lower()).strip()
                 it["card_type"] = bot.classify_card_type(
-                    it.get("title", ""), set_name=it.get("set_name", ""), is_scp_title=True
+                    title, set_name=clean_sn, is_scp_title=True
                 )
                 out[it["url"]] = it
         return out
     except Exception:
         return {}
-
 
 def save_checklist(by_url: dict[str, dict]) -> list[dict]:
     all_items = sorted(
@@ -231,6 +250,29 @@ def save_checklist(by_url: dict[str, dict]) -> list[dict]:
 
 def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
     data = bot.load_existing_data()
+    clean_urls = {it.get("url") for it in all_items if it.get("url")}
+    cleaned_old = 0
+    for k in list(data.keys()):
+        entry = data.get(k)
+        if has_real_ebay(entry):
+            continue
+        sales = entry.get("last_sold") if isinstance(entry, dict) else None
+        url0 = ""
+        if isinstance(sales, list) and sales and isinstance(sales[0], dict):
+            url0 = sales[0].get("url") or ""
+        if k.lower().startswith("prices for ") and url0 in clean_urls:
+            del data[k]
+            cleaned_old += 1
+            continue
+        if isinstance(sales, list):
+            for s in sales:
+                if isinstance(s, dict) and is_market_label(s.get("sold_date") or ""):
+                    ct = s.get("card_type") or (entry.get("card_type") if isinstance(entry, dict) else None) or "base"
+                    s["sold_date"] = (
+                        f"{MARKET_LABEL} (Base Ungraded)"
+                        if ct == "base"
+                        else f"{MARKET_LABEL} ({ct})"
+                    )
     seeded = 0
     for it in all_items:
         p = it.get("market_price_usd", 0) or 0
@@ -241,9 +283,9 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
             continue
         c_type = it["card_type"]
         label = (
-            "GiÃ¡ thá»‹ trÆ°á»ng (Base Ungraded)"
+            f"{MARKET_LABEL} (Base Ungraded)"
             if c_type == "base"
-            else f"GiÃ¡ thá»‹ trÆ°á»ng ({c_type})"
+            else f"{MARKET_LABEL} ({c_type})"
         )
         data[k] = {
             "card_type": c_type,
@@ -262,13 +304,14 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
         }
         seeded += 1
     bot.save_output(data)
+    if cleaned_old:
+        print(f"    - Da don {cleaned_old} key cu co 'prices for ...' / loi font", flush=True)
     size_mb = (
         os.path.getsize("latest_prices.json") / (1024 * 1024)
         if os.path.exists("latest_prices.json")
         else 0.0
     )
     return seeded, len(data), size_mb
-
 
 def main() -> None:
     targets: list[tuple[str, bool]] = []
