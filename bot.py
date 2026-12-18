@@ -29,6 +29,9 @@ BRACKET_RE = re.compile(r"\[([^\]]+)\]")
 BASE_BRACKET_OK = {"base", "base card", "base rc", "base rookie", "rc", "rookie"}
 MATCH_ATTAX_ALPHA_NUM_RE = re.compile(r"#\s*[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*\b")
 SEASON_RE = re.compile(r"\b(20\d{2})\s*[/\- ]\s*(?:20)?(\d{2})\b")
+DETAIL_SEASON_RE = re.compile(
+    r"(?<![\d#/])(?:20)?(\d{2})\s*[/\-]\s*(?:20)?(\d{2})(?![\d/])"
+)
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
 
 GRADED_RE = re.compile(
@@ -59,7 +62,7 @@ INSERT_RE = re.compile(
     r"man\s+of\s+the\s+match|motm|signature\s+style|black\s+edge|heritage|"
     r"box[- ]to[- ]box|red\s+hot|hot\s*(?:&|and)\s*cold|build[- ]?a[- ]?baller|"
     r"ultimate|time\s+to\s+shine|worldies|chrome\s+shield|hall\s+of\s+fame|"
-    r"pro\s+elite|stealth\s+strike)\b",
+    r"pro\s+elite|stealth\s+strike|vintage\s+vibes|legends?|gladiators?|cup\s+champions?|club\s+champions?)\b",
     re.IGNORECASE,
 )
 PARALLEL_RE = re.compile(
@@ -88,21 +91,31 @@ VALID_SERIAL_DENOMS = {
     999, 1000,
 }
 
+NON_BASE_TYPES = ("insert", "parallel", "numbered", "auto_relic")
+
 SET_STOPWORDS = {
     "panini", "topps", "prizm", "chrome", "select", "mosaic", "donruss",
     "optic", "bowman", "match", "attax", "extra", "world", "cup", "soccer",
     "football", "uefa", "fifa", "card", "cards", "base", "limited", "edition",
     "champions", "league", "competitions", "club", "premier", "ucl", "uel",
-    "euro", "copa", "serie", "bundesliga", "liga", "barcelona", "madrid",
+    "euro", "copa", "serie", "bundesliga", "liga", "ligue", "eredivisie",
+    "flagship", "monopoly", "sticker", "stickers", "barcelona", "madrid",
     "arsenal", "chelsea", "liverpool", "bayern", "juventus", "psg",
     "tottenham", "manchester", "inter", "real", "city", "united",
     "silver", "gold", "red", "blue", "green", "purple", "orange", "pink",
     "black", "auto", "patch", "relic", "wave", "ice", "mojo", "shimmer",
     "hyper", "disco", "rookie", "star", "skill", "numbered", "insert",
-    "parallel", "refractor", "holo", "foil",
+    "parallel", "refractor", "holo", "foil", "vintage", "vibes", "legend",
+    "legends", "stealth", "strike", "gladiator", "gladiators", "worldies",
+    "heritage", "shield",
 }
 NAME_PARTICLES = {
     "de", "da", "di", "la", "le", "el", "al", "van", "von", "san", "dos", "das", "del",
+}
+STRICT_FIRST_NAME_LASTS = {
+    "ronaldo", "bellingham", "mbappe", "thuram", "hernandez", "williams",
+    "mendes", "neves", "silva", "martinez", "fernandez", "alvarez", "diaz",
+    "garcia", "rodriguez", "torres", "lopez", "costa", "james", "gomez",
 }
 
 
@@ -146,26 +159,75 @@ def extract_query_years(query: str) -> tuple[str | None, str | None, str | None]
     return None, None, None
 
 
+def year_match_score(query: str, set_name: str) -> int:
+    q_low = (query or "").lower()
+    s_low = (set_name or "").lower()
+    y1, y2, y2_short = extract_query_years(q_low)
+    if not y1 or not s_low:
+        return 0
+    if y2 and y2_short and any(
+        pat in s_low
+        for pat in (f"{y1}-{y2_short}", f"{y1}/{y2_short}", f"{y1}-{y2}", f"{y1}/{y2}")
+    ):
+        return 4
+    if y1 in s_low:
+        return 3
+    if y2 and y2 in s_low:
+        return 2
+    if "match attax" in q_low and YEAR_RE.search(s_low):
+        return -4
+    return 0
+
+
+def set_compatibility_ok(query: str, set_name: str) -> bool:
+    q_low = (query or "").lower()
+    s_low = (set_name or "").lower()
+    if "panini" in q_low and "topps" in s_low and "panini" not in s_low:
+        return False
+    if "topps" in q_low and "panini" in s_low and "topps" not in s_low:
+        return False
+    if "match attax" in q_low and "match attax" not in s_low:
+        return False
+    return True
+
+
 def set_match_score(query: str, set_name: str) -> int:
     q_low = (query or "").lower()
     s_low = (set_name or "").lower()
     if not s_low:
         return 0
-    score = 0
-    y1, y2, y2_short = extract_query_years(q_low)
-    if y1:
-        if y2 and y2_short and any(
-            pat in s_low
-            for pat in (f"{y1}-{y2_short}", f"{y1}/{y2_short}", f"{y1}-{y2}", f"{y1}/{y2}")
-        ):
-            score += 4
-        elif y1 in s_low:
-            score += 3
-        elif y2 and y2 in s_low:
-            score += 2
-    if "extra" in s_low:
-        score += 2 if "extra" in q_low else -2
+    score = year_match_score(q_low, s_low)
+    for kw, pts in (("match attax", 3), ("prizm", 3), ("world cup", 2), ("chrome", 2)):
+        if kw in q_low and kw in s_low:
+            score += pts
+    for noisy in ("extra", "sticker", "monopoly"):
+        if noisy in s_low:
+            score += 2 if noisy in q_low else -3
     return score
+
+
+def has_conflicting_season(query: str, title: str) -> bool:
+    y1, y2, _ = extract_query_years(query)
+    if not y1:
+        return False
+    q_low = (query or "").lower()
+    is_ma = "match attax" in q_low
+    if not is_ma and y2 is None:
+        return False
+
+    target_start = int(y1)
+    found_season = False
+    for m in DETAIL_SEASON_RE.finditer(title or ""):
+        g1, g2 = int(m.group(1)), int(m.group(2))
+        if g2 == (g1 + 1) % 100 and 15 <= g1 <= 35:
+            found_season = True
+            if 2000 + g1 != target_start:
+                return True
+    if not found_season and is_ma:
+        years = [int(y) for y in YEAR_RE.findall(title or "") if 2015 <= int(y) <= 2035]
+        if years and all(y < target_start for y in years):
+            return True
+    return False
 
 
 def extract_variant_tokens(query: str) -> set[str]:
@@ -251,6 +313,24 @@ def classify_card_type(title: str, set_name: str = "", is_scp_title: bool = Fals
             return "parallel"
 
     return "base"
+
+
+def infer_card_type_from_sales(
+    parent_type: str, sales: list[dict], raw_types: list[str]
+) -> str:
+    if parent_type != "base" or not sales:
+        return parent_type
+    non_base = Counter(t for t in raw_types if t in NON_BASE_TYPES)
+    if not non_base:
+        return parent_type
+    dominant, dom_count = non_base.most_common(1)[0]
+    if dom_count >= 2 or dom_count * 3 >= len(sales):
+        for s in sales:
+            if s["card_type"] == "base":
+                s["card_type"] = dominant
+                s["is_base"] = False
+        return dominant
+    return parent_type
 
 
 def find_browser_executable() -> str:
@@ -575,16 +655,21 @@ def matches_player(query: str, title: str) -> bool:
     if not core:
         core = [tokens[-1]]
     last = core[-1]
-    if last not in t_norm:
+    if not re.search(rf"\b{re.escape(last)}\b", t_norm):
         return False
 
-    # Tránh khớp nhầm anh/em cùng họ (vd: Jobe Bellingham khi tìm Jude Bellingham)
     if len(core) >= 2:
         first = core[-2]
         if re.search(rf"\b{re.escape(first)}\b", t_norm):
             return True
         if re.search(rf"\b{re.escape(first[0])}\.?\s+{re.escape(last)}\b", t_norm):
             return True
+        if first == "cristiano" and last == "ronaldo" and re.search(r"\bcr7\b", t_norm):
+            return True
+        # Họ dễ trùng (vd: Ronaldo vs Cristiano Ronaldo, Jobe vs Jude Bellingham)
+        # bắt buộc khớp tên riêng hoặc chữ cái đầu
+        if last in STRICT_FIRST_NAME_LASTS:
+            return False
         m = re.search(rf"\b([a-z]{{2,}})\s+{re.escape(last)}\b", t_norm)
         if m:
             prev = m.group(1)
@@ -599,9 +684,11 @@ def parse_detail_sales(
     limit: int,
     strict_base: bool = False,
     parent_type: str = "base",
-) -> tuple[list[dict], Counter]:
+    query: str = "",
+) -> tuple[list[dict], Counter, list[str]]:
     sales = []
     skipped = Counter()
+    raw_types = []
     rows = soup.select(
         "div#completed-auctions-used tbody tr, table.sales tbody tr, tr[id^='ebay-']"
     )
@@ -617,13 +704,22 @@ def parse_detail_sales(
         if len(title) < 4:
             continue
 
-        c_type = classify_card_type(title, is_scp_title=False)
-        if c_type in ("graded", "lot"):
-            skipped[c_type] += 1
+        if query and has_conflicting_season(query, title):
+            skipped["wrong_year"] += 1
             continue
-        if strict_base and c_type != "base":
-            skipped[c_type] += 1
+        if query and not matches_player(query, title):
+            skipped["wrong_player"] += 1
             continue
+
+        raw_type = classify_card_type(title, is_scp_title=False)
+        if raw_type in ("graded", "lot"):
+            skipped[raw_type] += 1
+            continue
+        if strict_base and raw_type != "base":
+            skipped[raw_type] += 1
+            continue
+
+        c_type = raw_type
         if c_type == "base" and parent_type not in ("base", "unknown", "none"):
             c_type = parent_type
 
@@ -635,6 +731,7 @@ def parse_detail_sales(
             continue
 
         href = urljoin(base_url, title_el.get("href", "")) if title_el else base_url
+        raw_types.append(raw_type)
         sales.append(
             {
                 "title": title,
@@ -647,7 +744,7 @@ def parse_detail_sales(
         )
         if len(sales) >= limit:
             break
-    return sales, skipped
+    return sales, skipped, raw_types
 
 
 def make_fallback_sale(row, base_url: str, full_title: str, c_type: str) -> dict | None:
@@ -702,19 +799,23 @@ def fetch_from_sportscardspro(
         if want_base and page_type != "base":
             print(f"  [-] Bỏ qua vì trang đích không phải base ({page_type}).", flush=True)
             return [], page_type, False
-        detail, skipped = parse_detail_sales(
-            soup, final_url, MAX_SALES_PER_CARD, strict_base=want_base, parent_type=page_type
+        detail, skipped, raw_types = parse_detail_sales(
+            soup, final_url, MAX_SALES_PER_CARD,
+            strict_base=want_base, parent_type=page_type, query=search_q,
         )
         if skipped:
             note = ", ".join(f"{k}:{v}" for k, v in skipped.items())
             print(f"  [-] Đã lọc bỏ giao dịch nhiễu ({note})", flush=True)
-        return detail, page_type, False
+        inferred = infer_card_type_from_sales(page_type, detail, raw_types)
+        if inferred != page_type:
+            print(f"  [~] Tự cập nhật loại thẻ từ tiêu đề eBay: {page_type} -> {inferred}", flush=True)
+        return detail, inferred, False
 
     rows = soup.select("table#games_table tbody tr, table.hoverable-rows tbody tr")
     if not rows:
         return [], "unknown", False
 
-    candidates = []
+    raw_candidates = []
     for row in rows:
         t_el = row.select_one("td.title a")
         if not t_el:
@@ -724,12 +825,23 @@ def fetch_from_sportscardspro(
             continue
         set_el = row.select_one("td.console a") or row.select_one("td.console")
         set_name = set_el.get_text(" ", strip=True) if set_el else ""
+        if not set_compatibility_ok(search_q, set_name):
+            continue
         full_title = f"{r_title} ({set_name})" if set_name else r_title
         r_type = classify_card_type(r_title, set_name=set_name, is_scp_title=True)
-        candidates.append((row, r_title, set_name, full_title, r_type))
+        raw_candidates.append((row, r_title, set_name, full_title, r_type))
 
-    if not candidates:
+    if not raw_candidates:
         return [], "unknown", False
+
+    if "match attax" in search_q.lower() and has_year:
+        same_year = [c for c in raw_candidates if year_match_score(search_q, c[2]) > 0]
+        if not same_year:
+            print("  [-] Không có dòng Match Attax đúng năm/tên cầu thủ trên SCP.", flush=True)
+            return [], "none", False
+        candidates = same_year
+    else:
+        candidates = raw_candidates
 
     base_candidates = [c for c in candidates if c[4] == "base"]
     v_candidates = []
@@ -752,7 +864,7 @@ def fetch_from_sportscardspro(
         v_candidates = [
             c for c in candidates
             if variant_match_score(variant_tokens, c[3], c[4]) > 0
-            and (not has_year or set_match_score(search_q, c[2]) > 0)
+            and (not has_year or year_match_score(search_q, c[2]) > 0)
         ]
         if "extra" not in search_q.lower():
             non_extra = [c for c in v_candidates if "extra" not in c[2].lower()]
@@ -775,16 +887,17 @@ def fetch_from_sportscardspro(
         )
         candidates_to_try = [chosen]
     else:
-        chosen = max(
+        candidates_sorted = sorted(
             candidates,
             key=lambda c: (
                 1 if (q_num and re.search(rf"#0*{re.escape(q_num)}\b", c[1])) else 0,
-                1 if c[4] == "base" else 0,
                 set_match_score(search_q, c[2]),
+                1 if c[4] == "base" else 0,
                 card_number_sort_key(c[1]),
             ),
+            reverse=True,
         )
-        candidates_to_try = [chosen]
+        candidates_to_try = candidates_sorted[:1]
 
     chosen_type = candidates_to_try[0][4]
     rejected_urls = set()
@@ -814,26 +927,42 @@ def fetch_from_sportscardspro(
                 continue
 
         strict = want_base or (c_type == "base" and not variant_tokens)
-        detail_sales, skipped = parse_detail_sales(
-            d_soup, d_url, MAX_SALES_PER_CARD, strict_base=strict, parent_type=c_type
+        detail_sales, skipped, raw_types = parse_detail_sales(
+            d_soup, d_url, MAX_SALES_PER_CARD,
+            strict_base=strict, parent_type=c_type, query=search_q,
         )
         if skipped:
             note = ", ".join(f"{k}:{v}" for k, v in skipped.items())
             print(f"  [-] Đã lọc bỏ giao dịch nhiễu ({note})", flush=True)
-        if detail_sales:
-            return detail_sales, c_type, False
 
-        if want_base and skipped:
+        non_base_skipped = sum(v for k, v in skipped.items() if k in NON_BASE_TYPES)
+        if (
+            detail_sales
+            and not (
+                strict and non_base_skipped >= 2
+                and non_base_skipped > len(detail_sales)
+            )
+        ):
+            inferred = infer_card_type_from_sales(c_type, detail_sales, raw_types)
+            if inferred != c_type:
+                print(f"  [~] Tự cập nhật loại thẻ từ tiêu đề eBay: {c_type} -> {inferred}", flush=True)
+            return detail_sales, inferred, False
+
+        if want_base and non_base_skipped:
             print("  [-] Toàn bộ giao dịch của dòng này là thẻ phụ/nhiễu -> thử dòng base tiếp theo.", flush=True)
             rejected_urls.add(detail_url)
             continue
 
         if not want_base and strict:
-            relaxed, _ = parse_detail_sales(
-                d_soup, d_url, MAX_SALES_PER_CARD, strict_base=False, parent_type=c_type
+            relaxed, _, rel_raw_types = parse_detail_sales(
+                d_soup, d_url, MAX_SALES_PER_CARD,
+                strict_base=False, parent_type=c_type, query=search_q,
             )
             if relaxed:
-                return relaxed, c_type, False
+                inferred = infer_card_type_from_sales(c_type, relaxed, rel_raw_types)
+                if inferred != c_type:
+                    print(f"  [~] Tự cập nhật loại thẻ từ tiêu đề eBay: {c_type} -> {inferred}", flush=True)
+                return relaxed, inferred, False
 
     fallback = []
     if want_base:
@@ -851,7 +980,7 @@ def fetch_from_sportscardspro(
         if non_extra:
             pool = non_extra
     if has_year:
-        year_matched = [c for c in pool if set_match_score(search_q, c[2]) > 0]
+        year_matched = [c for c in pool if year_match_score(search_q, c[2]) > 0]
         if year_matched:
             pool = year_matched
     pool.sort(
@@ -904,6 +1033,7 @@ def main() -> None:
     cdp = CDPClient(ws_url)
     blocked_streak = 0
     updated_count = 0
+    interrupted = False
 
     try:
         print("[*] Đang kiểm tra kết nối SportsCardsPro trên Chrome...", flush=True)
@@ -949,11 +1079,14 @@ def main() -> None:
                 print(f"  [ERR] {e}", flush=True)
 
             time.sleep(random.uniform(2.0, 4.0))
+    except KeyboardInterrupt:
+        interrupted = True
+        print("\n[!] Đã dừng bằng Ctrl+C -> lưu tạm các thẻ đã cào trong phiên này.", flush=True)
     finally:
         cdp.close()
 
     save_output(data)
-    if next_cursor is not None and blocked_streak < 2:
+    if next_cursor is not None and blocked_streak < 2 and not interrupted:
         save_cursor(next_cursor)
         print(f"[*] Đã lưu cursor mới: {next_cursor}", flush=True)
     print(
