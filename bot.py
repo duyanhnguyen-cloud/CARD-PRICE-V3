@@ -5,7 +5,9 @@ import re
 import shutil
 import subprocess
 import time
+import unicodedata
 import urllib.request
+from collections import Counter
 from datetime import datetime, timezone
 from urllib.parse import quote_plus, urljoin
 
@@ -23,13 +25,232 @@ PROFILE_DIR = os.path.join(os.path.expanduser("~"), ".card_bot_chrome")
 SCP_HOME = "https://www.sportscardspro.com/"
 
 PRICE_RE = re.compile(r"\$\s?([0-9][0-9,]*\.?[0-9]*)")
-GRADED_RE = re.compile(r"\b(PSA|BGS|SGC|CGC)\s*\d", re.IGNORECASE)
+BRACKET_RE = re.compile(r"\[([^\]]+)\]")
+BASE_BRACKET_OK = {"base", "base card", "base rc", "base rookie", "rc", "rookie"}
+MATCH_ATTAX_ALPHA_NUM_RE = re.compile(r"#\s*[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*\b")
+SEASON_RE = re.compile(r"\b(20\d{2})\s*[/\- ]\s*(?:20)?(\d{2})\b")
+YEAR_RE = re.compile(r"\b(20\d{2})\b")
+
+GRADED_RE = re.compile(
+    r"\b(PSA|BGS|SGC|CGC|CSG|TAG|HGA|ACE|MANA)\s*[-]?\s*\d",
+    re.IGNORECASE,
+)
+LOT_RE = re.compile(
+    r"\b(?:lot\s+of|card\s+lot|bundle|complete\s+set|team\s+set|base\s+set|"
+    r"multi[- ]?card|hobby\s+box|mega\s+box|blaster|sealed\s+box|retail\s+box|"
+    r"fat\s+pack|value\s+pack|cello\s+pack|booster\s+pack|mystery\s+pack|"
+    r"tin|oversized|jumbo|booklet|pick\s+your\s+card|u[- ]?pick)\b"
+    r"|\(\s*x\d+\s*\)|\bx[2-9]\b|\bx\d{2,}\b",
+    re.IGNORECASE,
+)
+AUTO_RELIC_RE = re.compile(
+    r"\b(?:auto|autograph|autographed|signed|signature|relic|patch|jersey|"
+    r"memorabilia|swatch|cut\s+signature|dual\s+auto|triple\s+auto|rpa|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|material)\b",
+    re.IGNORECASE,
+)
+INSERT_RE = re.compile(
+    r"\b(?:insert|kaboom|downtown|stained\s+glass|color\s+blast|colorblast|"
+    r"manga|emergent|breakaway|fireworks|global\s+icons|new\s+era|scorchers|"
+    r"fractal|vortex|brilliance|thunder|wunderkind|golazo|national\s+landmarks|"
+    r"starlight|helix|aurora|titan|mythic|marvels|pitch\s+kings|club\s+legends|"
+    r"future\s+stars|zero\s+gravity|shadow\s+etch|radiating|net\s+marvels|"
+    r"team\s+logo|checklist|trophy|limited\s+edition|100\s+club|centurion|"
+    r"man\s+of\s+the\s+match|motm|signature\s+style|black\s+edge|heritage|"
+    r"box[- ]to[- ]box|red\s+hot|hot\s*(?:&|and)\s*cold|build[- ]?a[- ]?baller|"
+    r"ultimate|time\s+to\s+shine|worldies|chrome\s+shield|hall\s+of\s+fame|"
+    r"pro\s+elite|stealth\s+strike)\b",
+    re.IGNORECASE,
+)
+PARALLEL_RE = re.compile(
+    r"\b(?:silver|gold|red|blue|green|purple|orange|pink|yellow|black|teal|aqua|"
+    r"bronze|copper|platinum|emerald|ruby|sapphire|magenta|neon|fluorescent|"
+    r"rainbow|white\s+(?:sparkle|ice|prism|prizm|wave|mojo|knight|hyper|laser|disco|refractor)|"
+    r"rose\s+(?:gold|wave|mojo|ice)|"
+    r"refractor|x[- ]?fractor|superfractor|hyper|wave|cracked\s+ice|ice|mojo|"
+    r"shimmer|scope|velocity|laser|disco|fast\s+break|tiger|zebra|peacock|camo|"
+    r"snakeskin|elephant|nebula|vinyl|holo|holographic|press\s+proof|die[- ]?cut|"
+    r"tie[- ]?dye|cosmic|pulsar|sepia|negative|checkerboard|genesis|honeycomb|"
+    r"no\s+huddle|reactive|flash|atomic|speckle|sparkle|glitter|confetti|lava|"
+    r"magma|ray\s*wave|sonic|logofractor|geometric|chameleon|finite|multi[- ]?color|"
+    r"tri[- ]?color|mirror|foil|parallel|variation|photo\s+var|image\s+var|"
+    r"short\s+print|ssp|sp|case\s+hit|choice|tmall|fotl|asian|asia)\b",
+    re.IGNORECASE,
+)
+SERIAL_RE = re.compile(
+    r"(?<![\d/])(?:(\d{1,3})\s*/\s*(\d{1,4})|/\s*(\d{1,4}))(?![\d/])"
+)
+VALID_SERIAL_DENOMS = {
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20, 22, 23, 24, 25,
+    30, 35, 39, 40, 45, 49, 50, 60, 65, 70, 75, 76, 80, 85, 88, 90,
+    95, 99, 100, 125, 135, 149, 150, 175, 188, 199, 200, 225, 249,
+    250, 275, 299, 300, 349, 350, 399, 400, 499, 500, 599, 750, 799,
+    999, 1000,
+}
+
 SET_STOPWORDS = {
     "panini", "topps", "prizm", "chrome", "select", "mosaic", "donruss",
-    "optic", "bowman", "match", "attax", "world", "cup", "soccer", "football",
-    "uefa", "fifa", "card", "cards", "base", "silver", "gold", "rookie",
-    "star", "skill",
+    "optic", "bowman", "match", "attax", "extra", "world", "cup", "soccer",
+    "football", "uefa", "fifa", "card", "cards", "base", "limited", "edition",
+    "champions", "league", "competitions", "club", "premier", "ucl", "uel",
+    "euro", "copa", "serie", "bundesliga", "liga", "barcelona", "madrid",
+    "arsenal", "chelsea", "liverpool", "bayern", "juventus", "psg",
+    "tottenham", "manchester", "inter", "real", "city", "united",
+    "silver", "gold", "red", "blue", "green", "purple", "orange", "pink",
+    "black", "auto", "patch", "relic", "wave", "ice", "mojo", "shimmer",
+    "hyper", "disco", "rookie", "star", "skill", "numbered", "insert",
+    "parallel", "refractor", "holo", "foil",
 }
+NAME_PARTICLES = {
+    "de", "da", "di", "la", "le", "el", "al", "van", "von", "san", "dos", "das", "del",
+}
+
+
+def _norm_ascii(text: str) -> str:
+    nfd = unicodedata.normalize("NFKD", text or "")
+    return "".join(ch for ch in nfd if not unicodedata.combining(ch)).lower()
+
+
+def is_base_query(query: str) -> bool:
+    return bool(re.search(r"\bbase\b", query or "", re.IGNORECASE))
+
+
+def build_search_query(query: str) -> str:
+    cleaned = re.sub(r"\bbase\s+card\b|\bbase\b", " ", query or "", flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned or (query or "").strip()
+
+
+def extract_query_card_number(query: str) -> str | None:
+    m = re.search(r"#\s*(\d+)\b", query or "")
+    return m.group(1) if m else None
+
+
+def card_number_sort_key(title: str) -> tuple[int, int]:
+    m = re.search(r"#(\d+)\b", title or "")
+    if m:
+        return (1, -int(m.group(1)))
+    return (0, 0)
+
+
+def extract_query_years(query: str) -> tuple[str | None, str | None, str | None]:
+    q = query or ""
+    m = SEASON_RE.search(q)
+    if m:
+        y1, y2_short = m.group(1), m.group(2)
+        if int(y2_short) == (int(y1) % 100) + 1:
+            return y1, y1[:2] + y2_short, y2_short
+    ym = YEAR_RE.search(q)
+    if ym:
+        return ym.group(1), None, None
+    return None, None, None
+
+
+def set_match_score(query: str, set_name: str) -> int:
+    q_low = (query or "").lower()
+    s_low = (set_name or "").lower()
+    if not s_low:
+        return 0
+    score = 0
+    y1, y2, y2_short = extract_query_years(q_low)
+    if y1:
+        if y2 and y2_short and any(
+            pat in s_low
+            for pat in (f"{y1}-{y2_short}", f"{y1}/{y2_short}", f"{y1}-{y2}", f"{y1}/{y2}")
+        ):
+            score += 4
+        elif y1 in s_low:
+            score += 3
+        elif y2 and y2 in s_low:
+            score += 2
+    if "extra" in s_low:
+        score += 2 if "extra" in q_low else -2
+    return score
+
+
+def extract_variant_tokens(query: str) -> set[str]:
+    phrases = set()
+    low = (query or "").lower()
+    for regex in (PARALLEL_RE, AUTO_RELIC_RE, INSERT_RE):
+        for m in regex.finditer(low):
+            phrase = re.sub(r"[\s\-]+", " ", m.group(0).strip())
+            if len(phrase) >= 2:
+                phrases.add(phrase)
+    if re.search(r"\bnumbered\b", low) or is_numbered(low):
+        phrases.add("numbered")
+    return phrases
+
+
+def variant_match_score(variant_tokens: set[str], full_title: str, c_type: str) -> int:
+    low = re.sub(r"[\s\-]+", " ", (full_title or "").lower())
+    score = 0
+    for tok in variant_tokens:
+        if tok == "numbered":
+            if c_type == "numbered" or is_numbered(full_title):
+                score += 1
+        elif tok in ("auto", "autograph", "autographed"):
+            if re.search(r"\bauto(?:graph|graphed)?\b", low):
+                score += 1
+        elif re.search(rf"\b{re.escape(tok)}\b", low):
+            score += 1
+    return score
+
+
+def is_numbered(text: str) -> bool:
+    if re.search(r"\b(?:1\s*of\s*1|one\s+of\s+one)\b", text, re.IGNORECASE):
+        return True
+    for m in SERIAL_RE.finditer(text):
+        left, right_pair, right_only = m.group(1), m.group(2), m.group(3)
+        denom_str = right_pair or right_only
+        if not denom_str:
+            continue
+        denom = int(denom_str)
+        if denom not in VALID_SERIAL_DENOMS:
+            continue
+        if left is not None:
+            num = int(left)
+            if num <= 0 or num > denom:
+                continue
+            if (
+                15 <= num <= 30
+                and denom == num + 1
+                and not re.search(rf"#\s*{re.escape(left)}\s*/", text)
+            ):
+                continue
+        return True
+    return False
+
+
+def classify_card_type(title: str, set_name: str = "", is_scp_title: bool = False) -> str:
+    combined = f"{title} ({set_name})" if set_name else (title or "")
+    raw = combined.strip()
+    if not raw:
+        return "base"
+
+    check = re.sub(r"\b(?:red\s+bull|red\s+star)\b", " ", raw, flags=re.IGNORECASE)
+
+    if GRADED_RE.search(check):
+        return "graded"
+    if LOT_RE.search(check):
+        return "lot"
+    if AUTO_RELIC_RE.search(check):
+        return "auto_relic"
+    if is_numbered(check):
+        return "numbered"
+    if INSERT_RE.search(check):
+        return "insert"
+    if PARALLEL_RE.search(check):
+        return "parallel"
+
+    if is_scp_title and "match attax" in check.lower() and MATCH_ATTAX_ALPHA_NUM_RE.search(title or ""):
+        return "insert"
+
+    for bm in BRACKET_RE.finditer(check):
+        tag = re.sub(r"\s+", " ", bm.group(1).strip().lower())
+        if tag not in BASE_BRACKET_OK:
+            return "parallel"
+
+    return "base"
 
 
 def find_browser_executable() -> str:
@@ -288,7 +509,6 @@ class CDPClient:
         except Exception:
             pass
 
-        # Nếu fetch gặp Cloudflare/lỗi -> mở thẳng trên tab Chrome để tự vượt hoặc cho người bấm xác minh
         ok, final_url, html = self.navigate_and_wait(url, timeout=120)
         if ok and html and not is_blocked(200, html):
             return 200, final_url, html
@@ -323,7 +543,7 @@ def save_output(data: dict) -> None:
         "data": data,
     }
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",",":"))
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def load_cursor(total: int) -> int:
@@ -343,16 +563,45 @@ def save_cursor(pos: int) -> None:
 
 
 def matches_player(query: str, title: str) -> bool:
-    tokens = [t for t in re.split(r"[\s\-]+", query.lower()) if len(t) >= 3]
+    q_norm = _norm_ascii(query)
+    t_norm = _norm_ascii(title)
+    tokens = [t for t in re.split(r"[\s\-]+", q_norm) if len(t) >= 3]
     if not tokens:
         return True
-    core = [t for t in tokens if t not in SET_STOPWORDS and not t.isdigit()]
-    target = core[-1] if core else tokens[-1]
-    return target in title.lower()
+    core = [
+        t for t in tokens
+        if t not in SET_STOPWORDS and t not in NAME_PARTICLES and not t.lstrip("#").isdigit()
+    ]
+    if not core:
+        core = [tokens[-1]]
+    last = core[-1]
+    if last not in t_norm:
+        return False
+
+    # Tránh khớp nhầm anh/em cùng họ (vd: Jobe Bellingham khi tìm Jude Bellingham)
+    if len(core) >= 2:
+        first = core[-2]
+        if re.search(rf"\b{re.escape(first)}\b", t_norm):
+            return True
+        if re.search(rf"\b{re.escape(first[0])}\.?\s+{re.escape(last)}\b", t_norm):
+            return True
+        m = re.search(rf"\b([a-z]{{2,}})\s+{re.escape(last)}\b", t_norm)
+        if m:
+            prev = m.group(1)
+            if prev not in NAME_PARTICLES and prev != first:
+                return False
+    return True
 
 
-def parse_detail_sales(soup: BeautifulSoup, base_url: str, limit: int) -> list[dict]:
+def parse_detail_sales(
+    soup: BeautifulSoup,
+    base_url: str,
+    limit: int,
+    strict_base: bool = False,
+    parent_type: str = "base",
+) -> tuple[list[dict], Counter]:
     sales = []
+    skipped = Counter()
     rows = soup.select(
         "div#completed-auctions-used tbody tr, table.sales tbody tr, tr[id^='ebay-']"
     )
@@ -365,14 +614,26 @@ def parse_detail_sales(soup: BeautifulSoup, base_url: str, limit: int) -> list[d
         else:
             fallback_title_el = r.select_one("td.title")
             title = fallback_title_el.get_text(strip=True) if fallback_title_el else ""
-        if len(title) < 4 or GRADED_RE.search(title):
+        if len(title) < 4:
             continue
+
+        c_type = classify_card_type(title, is_scp_title=False)
+        if c_type in ("graded", "lot"):
+            skipped[c_type] += 1
+            continue
+        if strict_base and c_type != "base":
+            skipped[c_type] += 1
+            continue
+        if c_type == "base" and parent_type not in ("base", "unknown", "none"):
+            c_type = parent_type
+
         price_el = r.select_one("td.numeric, td.price")
         price_usd = parse_price(
             price_el.get_text(strip=True) if price_el else r.get_text(" ", strip=True)
         )
         if price_usd <= 0:
             continue
+
         href = urljoin(base_url, title_el.get("href", "")) if title_el else base_url
         sales.append(
             {
@@ -380,76 +641,236 @@ def parse_detail_sales(soup: BeautifulSoup, base_url: str, limit: int) -> list[d
                 "price_usd": price_usd,
                 "sold_date": date_text,
                 "url": href,
+                "card_type": c_type,
+                "is_base": c_type == "base",
             }
         )
         if len(sales) >= limit:
             break
-    return sales
+    return sales, skipped
 
 
-def fetch_from_sportscardspro(cdp: CDPClient, query: str) -> tuple[list[dict], bool]:
+def make_fallback_sale(row, base_url: str, full_title: str, c_type: str) -> dict | None:
+    title_el = row.select_one("td.title a")
+    if not title_el:
+        return None
+    price_el = row.select_one("td.used_price")
+    price_usd = parse_price(price_el.get_text(strip=True) if price_el else "")
+    if price_usd <= 0:
+        return None
+    label = "Giá thị trường (Base Ungraded)" if c_type == "base" else f"Giá thị trường ({c_type})"
+    return {
+        "title": full_title,
+        "price_usd": price_usd,
+        "sold_date": label,
+        "url": urljoin(base_url, title_el.get("href", "")),
+        "card_type": c_type,
+        "is_base": c_type == "base",
+    }
+
+
+def fetch_from_sportscardspro(
+    cdp: CDPClient, query: str
+) -> tuple[list[dict], str, bool]:
+    want_base = is_base_query(query)
+    search_q = build_search_query(query)
+    q_num = extract_query_card_number(search_q)
+    variant_tokens = set() if want_base else extract_variant_tokens(search_q)
+    has_year = extract_query_years(search_q)[0] is not None
+
+    if want_base:
+        print(f"  [MODE] CHỈ BASE | tìm SCP: '{search_q}'", flush=True)
+    elif variant_tokens:
+        print(f"  [MODE] VARIANT ({', '.join(sorted(variant_tokens))})", flush=True)
+
     search_url = (
         "https://www.sportscardspro.com/search-products"
-        f"?q={quote_plus(query)}&type=prices"
+        f"?q={quote_plus(search_q)}&type=prices"
     )
     status, final_url, html = cdp.fetch_page(search_url)
     if status != 200 or not html:
         print(f"  [BLOCKED] SportsCardsPro HTTP {status}", flush=True)
-        return [], True
+        return [], "unknown", True
 
     soup = BeautifulSoup(html, "html.parser")
 
     if "/game/" in final_url:
-        return parse_detail_sales(soup, final_url, MAX_SALES_PER_CARD), False
+        h1_el = soup.select_one("h1#product_name, h1")
+        page_title = h1_el.get_text(" ", strip=True) if h1_el else ""
+        page_type = classify_card_type(page_title, is_scp_title=True) if page_title else "base"
+        print(f"  [SCP] Trang chi tiết [{page_type.upper()}]: {page_title}", flush=True)
+        if want_base and page_type != "base":
+            print(f"  [-] Bỏ qua vì trang đích không phải base ({page_type}).", flush=True)
+            return [], page_type, False
+        detail, skipped = parse_detail_sales(
+            soup, final_url, MAX_SALES_PER_CARD, strict_base=want_base, parent_type=page_type
+        )
+        if skipped:
+            note = ", ".join(f"{k}:{v}" for k, v in skipped.items())
+            print(f"  [-] Đã lọc bỏ giao dịch nhiễu ({note})", flush=True)
+        return detail, page_type, False
 
     rows = soup.select("table#games_table tbody tr, table.hoverable-rows tbody tr")
     if not rows:
-        return [], False
+        return [], "unknown", False
 
-    matched_row = None
+    candidates = []
     for row in rows:
         t_el = row.select_one("td.title a")
-        if t_el and matches_player(query, t_el.get_text(strip=True)):
-            matched_row = row
-            break
+        if not t_el:
+            continue
+        r_title = t_el.get_text(strip=True)
+        if not matches_player(search_q, r_title):
+            continue
+        set_el = row.select_one("td.console a") or row.select_one("td.console")
+        set_name = set_el.get_text(" ", strip=True) if set_el else ""
+        full_title = f"{r_title} ({set_name})" if set_name else r_title
+        r_type = classify_card_type(r_title, set_name=set_name, is_scp_title=True)
+        candidates.append((row, r_title, set_name, full_title, r_type))
 
-    if matched_row:
-        link_el = matched_row.select_one("td.title a")
+    if not candidates:
+        return [], "unknown", False
+
+    base_candidates = [c for c in candidates if c[4] == "base"]
+    v_candidates = []
+    if want_base:
+        if not base_candidates:
+            types_seen = Counter(c[4] for c in candidates)
+            note = ", ".join(f"{k}:{v}" for k, v in types_seen.items())
+            print(f"  [-] Không có dòng BASE khớp trên SCP (chỉ thấy: {note}).", flush=True)
+            return [], "none", False
+        base_candidates.sort(
+            key=lambda c: (
+                1 if (q_num and re.search(rf"#0*{re.escape(q_num)}\b", c[1])) else 0,
+                set_match_score(search_q, c[2]),
+                card_number_sort_key(c[1]),
+            ),
+            reverse=True,
+        )
+        candidates_to_try = base_candidates[:3]
+    elif variant_tokens:
+        v_candidates = [
+            c for c in candidates
+            if variant_match_score(variant_tokens, c[3], c[4]) > 0
+            and (not has_year or set_match_score(search_q, c[2]) > 0)
+        ]
+        if "extra" not in search_q.lower():
+            non_extra = [c for c in v_candidates if "extra" not in c[2].lower()]
+            if non_extra:
+                v_candidates = non_extra
+        if not v_candidates:
+            print(
+                f"  [-] Không có dòng khớp biến thể ({', '.join(sorted(variant_tokens))}) đúng năm.",
+                flush=True,
+            )
+            return [], "none", False
+        chosen = max(
+            v_candidates,
+            key=lambda c: (
+                1 if (q_num and re.search(rf"#0*{re.escape(q_num)}\b", c[1])) else 0,
+                variant_match_score(variant_tokens, c[3], c[4]),
+                set_match_score(search_q, c[2]),
+                1 if c[4] != "base" else 0,
+            ),
+        )
+        candidates_to_try = [chosen]
+    else:
+        chosen = max(
+            candidates,
+            key=lambda c: (
+                1 if (q_num and re.search(rf"#0*{re.escape(q_num)}\b", c[1])) else 0,
+                1 if c[4] == "base" else 0,
+                set_match_score(search_q, c[2]),
+                card_number_sort_key(c[1]),
+            ),
+        )
+        candidates_to_try = [chosen]
+
+    chosen_type = candidates_to_try[0][4]
+    rejected_urls = set()
+
+    for chosen_row, chosen_title, chosen_set, chosen_full, c_type in candidates_to_try:
+        chosen_type = c_type
+        print(f"  [SCP] Chọn dòng [{c_type.upper()}]: {chosen_full}", flush=True)
+
+        link_el = chosen_row.select_one("td.title a")
         detail_url = urljoin(final_url, link_el.get("href", ""))
         time.sleep(random.uniform(1.0, 2.0))
         d_status, d_url, d_html = cdp.fetch_page(detail_url)
-        if d_status == 200 and d_html:
-            d_soup = BeautifulSoup(d_html, "html.parser")
-            detail_sales = parse_detail_sales(d_soup, d_url, MAX_SALES_PER_CARD)
-            if detail_sales:
-                return detail_sales, False
+        if d_status != 200 or not d_html:
+            if d_status == 403:
+                print(f"  [BLOCKED] Detail HTTP {d_status}", flush=True)
+                return [], "unknown", True
+            continue
+
+        d_soup = BeautifulSoup(d_html, "html.parser")
+        h1_el = d_soup.select_one("h1#product_name, h1")
+        h1_text = h1_el.get_text(" ", strip=True) if h1_el else ""
+        if want_base and h1_text:
+            h1_type = classify_card_type(h1_text, is_scp_title=True)
+            if h1_type != "base":
+                print(f"  [-] Trang chi tiết thực chất là [{h1_type.upper()}]: {h1_text} -> bỏ qua.", flush=True)
+                rejected_urls.add(detail_url)
+                continue
+
+        strict = want_base or (c_type == "base" and not variant_tokens)
+        detail_sales, skipped = parse_detail_sales(
+            d_soup, d_url, MAX_SALES_PER_CARD, strict_base=strict, parent_type=c_type
+        )
+        if skipped:
+            note = ", ".join(f"{k}:{v}" for k, v in skipped.items())
+            print(f"  [-] Đã lọc bỏ giao dịch nhiễu ({note})", flush=True)
+        if detail_sales:
+            return detail_sales, c_type, False
+
+        if want_base and skipped:
+            print("  [-] Toàn bộ giao dịch của dòng này là thẻ phụ/nhiễu -> thử dòng base tiếp theo.", flush=True)
+            rejected_urls.add(detail_url)
+            continue
+
+        if not want_base and strict:
+            relaxed, _ = parse_detail_sales(
+                d_soup, d_url, MAX_SALES_PER_CARD, strict_base=False, parent_type=c_type
+            )
+            if relaxed:
+                return relaxed, c_type, False
 
     fallback = []
-    for row in rows:
-        title_el = row.select_one("td.title a")
-        if not title_el:
-            continue
-        title = title_el.get_text(strip=True)
-        if not matches_player(query, title):
-            continue
-        set_el = row.select_one("td.console a")
-        set_name = set_el.get_text(strip=True) if set_el else ""
-        full_title = f"{title} ({set_name})" if set_name else title
-        price_el = row.select_one("td.used_price")
-        price_usd = parse_price(price_el.get_text(strip=True) if price_el else "")
-        if price_usd <= 0:
-            continue
-        fallback.append(
-            {
-                "title": full_title,
-                "price_usd": price_usd,
-                "sold_date": "Giá thị trường (Ungraded)",
-                "url": urljoin(final_url, title_el.get("href", "")),
-            }
-        )
+    if want_base:
+        pool = [
+            c for c in base_candidates
+            if urljoin(final_url, c[0].select_one("td.title a").get("href", "")) not in rejected_urls
+        ]
+    else:
+        pool = [c for c in candidates if c[4] not in ("graded", "lot")]
+        if variant_tokens:
+            pool = [c for c in v_candidates if c[4] not in ("graded", "lot")]
+
+    if "extra" not in search_q.lower():
+        non_extra = [c for c in pool if "extra" not in c[2].lower()]
+        if non_extra:
+            pool = non_extra
+    if has_year:
+        year_matched = [c for c in pool if set_match_score(search_q, c[2]) > 0]
+        if year_matched:
+            pool = year_matched
+    pool.sort(
+        key=lambda c: (
+            1 if (q_num and re.search(rf"#0*{re.escape(q_num)}\b", c[1])) else 0,
+            set_match_score(search_q, c[2]),
+            card_number_sort_key(c[1]),
+        ),
+        reverse=True,
+    )
+
+    for row, _, _, full_title, r_type in pool:
+        item = make_fallback_sale(row, final_url, full_title, r_type)
+        if item:
+            fallback.append(item)
         if len(fallback) >= MAX_SALES_PER_CARD:
             break
-    return fallback, False
+
+    return fallback, chosen_type, False
 
 
 def main() -> None:
@@ -494,7 +915,7 @@ def main() -> None:
         for card in cards:
             print(f"[*] Đang cào dữ liệu cho thẻ: {card}", flush=True)
             try:
-                sales, blocked = fetch_from_sportscardspro(cdp, card)
+                sales, card_type, blocked = fetch_from_sportscardspro(cdp, card)
                 if blocked:
                     blocked_streak += 1
                     if blocked_streak >= 2:
@@ -504,12 +925,24 @@ def main() -> None:
 
                 blocked_streak = 0
                 if sales:
-                    data[card] = {"last_sold": sales}
+                    base_count = sum(1 for s in sales if s.get("is_base"))
+                    data[card] = {
+                        "card_type": card_type,
+                        "is_base": card_type == "base",
+                        "base_count": base_count,
+                        "last_sold": sales,
+                    }
                     updated_count += 1
                     print(
-                        f"  [+] Lưu {len(sales)} giao dịch (giá đầu: ${sales[0]['price_usd']})",
+                        f"  [+] Lưu {len(sales)} giao dịch (base: {base_count}) | loại: {card_type} | giá đầu: ${sales[0]['price_usd']}",
                         flush=True,
                     )
+                    if test_card:
+                        for s in sales:
+                            print(
+                                f"      [{s['card_type'].upper()}] ${s['price_usd']} | {s['sold_date']} | {s['title']}",
+                                flush=True,
+                            )
                 else:
                     print("  [-] Chưa có giao dịch khớp.", flush=True)
             except Exception as e:
