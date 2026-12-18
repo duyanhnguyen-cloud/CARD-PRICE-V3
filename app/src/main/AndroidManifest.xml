@@ -12,6 +12,8 @@
     </queries>
 
     <application
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:label="Định giá thẻ"
         android:usesCleartextTraffic="true"
