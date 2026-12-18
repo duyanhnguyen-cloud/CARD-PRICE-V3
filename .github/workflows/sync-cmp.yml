@@ -8,9 +8,9 @@ on:
         required: false
         default: "2025"
       include_main:
-        description: "Quet them 19 bo chinh 2025-2026 de loc auto/patch (1 hoac 0)"
+        description: "0 = chi bo auto (nhanh, it 429); 1 = quet them 19 bo chinh 2025-2026"
         required: false
-        default: "1"
+        default: "0"
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   sync-cmp:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -37,8 +37,10 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
           CMP_MIN_YEAR: ${{ github.event.inputs.min_year || '2025' }}
-          CMP_INCLUDE_MAIN: ${{ github.event.inputs.include_main || '1' }}
-        run: python sync_cmp_requests.py
+          CMP_INCLUDE_MAIN: ${{ github.event.inputs.include_main || '0' }}
+        run: |
+          python -m py_compile bot.py sync_cmp_requests.py
+          python sync_cmp_requests.py
 
       - name: Save checklist_cmp.json and latest_prices.json
         run: |

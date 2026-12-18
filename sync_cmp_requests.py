@@ -16,11 +16,17 @@ CHECKLIST_FILE = "checklist_cmp.json"
 
 MIN_YEAR = int(os.getenv("CMP_MIN_YEAR", "2025"))
 MAX_PAGES = int(os.getenv("CMP_MAX_PAGES", "80"))
-DELAY_SEC = float(os.getenv("CMP_DELAY", "0.4"))
-INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "1") == "1"
+DELAY_SEC = float(os.getenv("CMP_DELAY", "0.9"))
+INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "0") == "1"
 
 HIT_TYPES = ("auto", "patch", "auto_relic")
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
+DIAG_RE = re.compile(
+    r"\b(?:autos?|autographs?|signed|signatures?|relics?|patch(?:es)?|jerseys?|"
+    r"memorabilia|mem|swatch(?:es)?|materials?|kit|shirt|threads?|fabric|worn|"
+    r"game[- ]?used|boots?|gloves?|penmanship|ink|graphs?)\b",
+    re.IGNORECASE,
+)
 
 MAIN_CONSOLES_2025_2026 = [
     "https://www.sportscardspro.com/console/soccer-cards-2026-topps-chrome-mls",
@@ -55,7 +61,7 @@ HEADERS = {
 
 
 def url_year(url: str) -> int:
-    years = [int(y) for y in YEAR_RE.findall(url.replace("-", " "))]
+    years = [int(y) for y in YEAR_RE.findall((url or "").replace("-", " "))]
     return max(years) if years else 0
 
 
@@ -80,7 +86,7 @@ def has_real_ebay(entry) -> bool:
         return False
     sales = entry.get("last_sold") or []
     return any(
-        "giá thị trường" not in (s.get("sold_date") or "").lower()
+        "giÃ¡ thá»‹ trÆ°á»ng" not in (s.get("sold_date") or "").lower()
         for s in sales
         if isinstance(s, dict)
     )
@@ -105,22 +111,38 @@ def load_auto_consoles(path: str) -> list[str]:
 
 
 def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str, bool]:
-    try:
-        r = session.get(url, headers=HEADERS, timeout=25, allow_redirects=True)
-        html = r.text or ""
-        return r.status_code, r.url, html, is_cf_blocked(r.status_code, html)
-    except Exception as exc:
-        print(f"  [ERR] {url}: {exc}", flush=True)
-        return 0, url, "", False
+    for attempt in range(1, 5):
+        try:
+            r = session.get(url, headers=HEADERS, timeout=25, allow_redirects=True)
+            html = r.text or ""
+            if r.status_code in (429, 503):
+                ra = (r.headers.get("Retry-After") or "").strip()
+                wait = int(ra) if ra.isdigit() else 12 * attempt
+                wait = max(5, min(wait, 90))
+                if attempt < 4:
+                    print(f"  [{r.status_code}] Cho {wait}s thu lai ({attempt}/4): {url}", flush=True)
+                    time.sleep(wait)
+                    continue
+                return r.status_code, r.url, html, True
+            return r.status_code, r.url, html, is_cf_blocked(r.status_code, html)
+        except Exception as exc:
+            if attempt < 4:
+                wait = 5 * attempt
+                print(f"  [ERR] {exc} -> cho {wait}s thu lai ({attempt}/4)", flush=True)
+                time.sleep(wait)
+                continue
+            print(f"  [ERR] {url}: {exc}", flush=True)
+            return 0, url, "", False
+    return 0, url, "", False
 
 
 def scrape_console(
     session: requests.Session, console_url: str, hits_only: bool
-) -> tuple[str, list[dict], int, bool]:
+) -> tuple[str, list[dict], int, bool, int, list[str]]:
     status, final_url, html, blocked = fetch_html(session, console_url)
     if blocked or status != 200 or not html:
         print(f"  [SKIP] status={status} blocked={blocked} | {console_url}", flush=True)
-        return "", [], 0, blocked
+        return "", [], 0, blocked, 0, []
 
     soup0 = BeautifulSoup(html, "html.parser")
     h1_el = soup0.select_one("h1")
@@ -130,9 +152,11 @@ def scrape_console(
     seen_urls = set()
     kept = []
     raw_total = 0
+    diag_count = 0
+    diag_samples: list[str] = []
 
     def ingest(soup: BeautifulSoup, page_url: str) -> int:
-        nonlocal raw_total
+        nonlocal raw_total, diag_count
         rows = ac.extract_console_rows(soup, page_url, set_name)
         added_raw = 0
         for it in rows:
@@ -144,6 +168,10 @@ def scrape_console(
             if hits_only:
                 if it["card_type"] in HIT_TYPES:
                     kept.append(it)
+                elif DIAG_RE.search(it.get("title", "")):
+                    diag_count += 1
+                    if len(diag_samples) < 5:
+                        diag_samples.append(it.get("title", ""))
             elif it["card_type"] not in ("graded", "lot"):
                 kept.append(it)
         return added_raw
@@ -171,7 +199,7 @@ def scrape_console(
             break
         next_c = ac.find_next_cursor(p_soup, p_url, cur_cursor, visited)
 
-    return set_name, kept, raw_total, blocked
+    return set_name, kept, raw_total, blocked, diag_count, diag_samples
 
 
 def load_existing_checklist() -> dict[str, dict]:
@@ -179,56 +207,29 @@ def load_existing_checklist() -> dict[str, dict]:
         return {}
     try:
         items = json.load(open(CHECKLIST_FILE, encoding="utf-8-sig"))
-        return {it["url"]: it for it in items if isinstance(it, dict) and it.get("url")}
+        out = {}
+        for it in items:
+            if isinstance(it, dict) and it.get("url"):
+                it["card_type"] = bot.classify_card_type(
+                    it.get("title", ""), set_name=it.get("set_name", ""), is_scp_title=True
+                )
+                out[it["url"]] = it
+        return out
     except Exception:
         return {}
 
 
-def main() -> None:
-    targets: list[tuple[str, bool]] = []
-    for u in load_auto_consoles(SETS_FILE):
-        targets.append((u, False))
-    if INCLUDE_MAIN:
-        seen = {u for u, _ in targets}
-        for u in MAIN_CONSOLES_2025_2026:
-            if u not in seen and url_year(u) >= MIN_YEAR:
-                seen.add(u)
-                targets.append((u, True))
-
-    print(
-        f"[*] Bat dau sync CMP (MIN_YEAR={MIN_YEAR}, INCLUDE_MAIN={INCLUDE_MAIN}) "
-        f"| tong console: {len(targets)}",
-        flush=True,
-    )
-
-    by_url = load_existing_checklist()
-    session = requests.Session()
-    blocked_list = []
-
-    for idx, (url, hits_only) in enumerate(targets, 1):
-        mode = "HIT_ONLY" if hits_only else "AUTO_SET"
-        print(f"[{idx}/{len(targets)}] ({mode}) {url}", flush=True)
-        set_name, kept, raw_total, blocked = scrape_console(session, url, hits_only)
-        if blocked:
-            blocked_list.append(url)
-        if set_name:
-            priced = sum(1 for it in kept if it.get("market_price_usd", 0) > 0)
-            for it in kept:
-                by_url[it["url"]] = it
-            print(
-                f"  [+] {set_name}: giu {len(kept)}/{raw_total} the "
-                f"(co gia Ungraded: {priced})",
-                flush=True,
-            )
-        time.sleep(DELAY_SEC)
-
+def save_checklist(by_url: dict[str, dict]) -> list[dict]:
     all_items = sorted(
         by_url.values(),
         key=lambda x: (-url_year(x.get("set_name", "")), x.get("key", "")),
     )
     with open(CHECKLIST_FILE, "w", encoding="utf-8") as f:
         json.dump(all_items, f, ensure_ascii=False, separators=(",", ":"))
+    return all_items
 
+
+def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
     data = bot.load_existing_data()
     seeded = 0
     for it in all_items:
@@ -240,9 +241,9 @@ def main() -> None:
             continue
         c_type = it["card_type"]
         label = (
-            "Giá thị trường (Base Ungraded)"
+            "GiÃ¡ thá»‹ trÆ°á»ng (Base Ungraded)"
             if c_type == "base"
-            else f"Giá thị trường ({c_type})"
+            else f"GiÃ¡ thá»‹ trÆ°á»ng ({c_type})"
         )
         data[k] = {
             "card_type": c_type,
@@ -261,19 +262,69 @@ def main() -> None:
         }
         seeded += 1
     bot.save_output(data)
-
     size_mb = (
         os.path.getsize("latest_prices.json") / (1024 * 1024)
         if os.path.exists("latest_prices.json")
         else 0.0
     )
+    return seeded, len(data), size_mb
+
+
+def main() -> None:
+    targets: list[tuple[str, bool]] = []
+    for u in load_auto_consoles(SETS_FILE):
+        targets.append((u, False))
+    if INCLUDE_MAIN:
+        seen = {u for u, _ in targets}
+        for u in MAIN_CONSOLES_2025_2026:
+            if u not in seen and url_year(u) >= MIN_YEAR:
+                seen.add(u)
+                targets.append((u, True))
+
+    print(
+        f"[*] Bat dau sync CMP (MIN_YEAR={MIN_YEAR}, INCLUDE_MAIN={INCLUDE_MAIN}, DELAY={DELAY_SEC}s) "
+        f"| tong console: {len(targets)}",
+        flush=True,
+    )
+
+    by_url = load_existing_checklist()
+    session = requests.Session()
+    blocked_list = []
+
+    try:
+        for idx, (url, hits_only) in enumerate(targets, 1):
+            mode = "HIT_ONLY" if hits_only else "AUTO_SET"
+            print(f"[{idx}/{len(targets)}] ({mode}) {url}", flush=True)
+            set_name, kept, raw_total, blocked, diag_count, diag_samples = scrape_console(
+                session, url, hits_only
+            )
+            if blocked:
+                blocked_list.append(url)
+            if set_name:
+                priced = sum(1 for it in kept if it.get("market_price_usd", 0) > 0)
+                for it in kept:
+                    by_url[it["url"]] = it
+                save_checklist(by_url)
+                extra = ""
+                if hits_only and diag_count > 0:
+                    extra = f" | diag_goi_y={diag_count} mau={diag_samples}"
+                print(
+                    f"  [+] {set_name}: giu {len(kept)}/{raw_total} the "
+                    f"(co gia Ungraded: {priced}){extra}",
+                    flush=True,
+                )
+            time.sleep(DELAY_SEC)
+    finally:
+        all_items = save_checklist(by_url)
+        seeded, total_keys, size_mb = save_prices(all_items)
+
     print("\n[+] HOAN TAT SYNC CMP!", flush=True)
     print(f"    - Tong checklist_cmp.json: {len(all_items)} the", flush=True)
     print(f"    - Phan loai: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
     print(f"    - Seeded/cap nhat gia Ungraded: {seeded} the", flush=True)
-    print(f"    - Tong kho latest_prices.json: {len(data)} the ({size_mb:.2f} MB)", flush=True)
+    print(f"    - Tong kho latest_prices.json: {total_keys} the ({size_mb:.2f} MB)", flush=True)
     if blocked_list:
-        print(f"    - Console bi chan Cloudflare ({len(blocked_list)}):", flush=True)
+        print(f"    - Console bi chan/429 ({len(blocked_list)}):", flush=True)
         for bu in blocked_list:
             print(f"      * {bu}", flush=True)
 
