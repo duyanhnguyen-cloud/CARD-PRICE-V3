@@ -48,12 +48,12 @@ LOT_RE = re.compile(
 )
 AUTO_RELIC_RE = re.compile(
     r"\b(?:auto|autograph|autographed|signed|signature|relic|patch|jersey|"
-    r"memorabilia|swatch|cut\s+signature|dual\s+auto|triple\s+auto|rpa|"
+    r"memorabilia|swatch|cut\s+signature|dual\s+auto|triple\s+auto|rpa(?!\s*[-]?\s*\d)|"
     r"game[- ]?used|match[- ]?worn|player[- ]?worn|material)\b",
     re.IGNORECASE,
 )
 INSERT_RE = re.compile(
-    r"\b(?:insert|kaboom|downtown|stained\s+glass|color\s+blast|colorblast|"
+    r"\b(?:insert|golden\s+baller|dream\s+box|kaboom|downtown|stained\s+glass|color\s+blast|colorblast|"
     r"manga|emergent|breakaway|fireworks|global\s+icons|new\s+era|scorchers|"
     r"fractal|vortex|brilliance|thunder|wunderkind|golazo|national\s+landmarks|"
     r"starlight|helix|aurora|titan|mythic|marvels|pitch\s+kings|club\s+legends|"

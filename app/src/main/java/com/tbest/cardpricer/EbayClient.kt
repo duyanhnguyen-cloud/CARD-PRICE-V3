@@ -330,8 +330,10 @@ object EbayClient {
 
         var bestKey: String? = null
         var bestExact = false
+        var bestMatchedInKey = false
         var bestRealEbay = false
         var bestBaseMatch = -1
+        var bestTitleHits = -1
         var bestExtra = Int.MAX_VALUE
         var bestSoldCount = -1
 
@@ -344,11 +346,24 @@ object EbayClient {
 
             if (requiredYears.isNotEmpty() && !kTokens.containsAll(requiredYears)) continue
             if (requiredNums.isNotEmpty() && !kTokens.containsAll(requiredNums)) continue
-            if (!kTokens.containsAll(qTokens)) continue
 
             val cardObj = dataObj.optJSONObject(k) ?: continue
             val soldArr = cardObj.optJSONArray("last_sold") ?: continue
             if (soldArr.length() == 0) continue
+
+            val matchedInKey = kTokens.containsAll(qTokens)
+            val titleHits = if (matchedInKey) {
+                0
+            } else {
+                if (kTokens.none { it in qTokens }) continue
+                val missingTokens = qTokens - kTokens
+                val hits = (0 until soldArr.length()).count { idx ->
+                    val tLower = soldArr.optJSONObject(idx)?.optString("title", "")?.lowercase(Locale.ROOT) ?: ""
+                    tLower.isNotEmpty() && tokenizeForRepo(tLower).containsAll(missingTokens)
+                }
+                if (hits == 0) continue
+                hits
+            }
 
             val isExact = kLower == qClean
             val hasRealEbay = (0 until soldArr.length()).any { idx ->
@@ -365,16 +380,20 @@ object EbayClient {
             val isBetter = when {
                 bestKey == null -> true
                 isExact != bestExact -> isExact
+                matchedInKey != bestMatchedInKey -> matchedInKey
                 baseMatch != bestBaseMatch -> baseMatch > bestBaseMatch
                 hasRealEbay != bestRealEbay -> hasRealEbay
+                titleHits != bestTitleHits -> titleHits > bestTitleHits
                 extra != bestExtra -> extra < bestExtra
                 else -> soldCount > bestSoldCount
             }
             if (isBetter) {
                 bestKey = k
                 bestExact = isExact
+                bestMatchedInKey = matchedInKey
                 bestRealEbay = hasRealEbay
                 bestBaseMatch = baseMatch
+                bestTitleHits = titleHits
                 bestExtra = extra
                 bestSoldCount = soldCount
             }
