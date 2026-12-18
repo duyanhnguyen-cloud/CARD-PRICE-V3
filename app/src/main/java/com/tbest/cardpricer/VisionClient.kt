@@ -42,7 +42,7 @@ data class VisionCardResult(
 object VisionClient {
 
     // Dán URL Web app Google Apps Script (.../exec) vào đây (không chứa GEMINI_API_KEY)
-    const val WORKER_URL = "https://script.google.com/macros/s/AKfycbwWMVWd9EwIHO1Z3B-BlC7GuwNgVj7Ufy7hySqXmIHtfurqA_Aud3FQMGTJnibRcTw/exec"
+    const val WORKER_URL = "https://script.google.com/macros/s/AKfycbxarLPi_O6GWZVTu7Ps6E3deE0fczumRDOF1AlD3qT-TvianzVy_yyakyMOMI0u6PpX/exec"
 
     // Để rỗng vì Apps Script không dùng APP_TOKEN
     private const val APP_TOKEN = ""
