@@ -1,0 +1,93 @@
+name: Card Price Auto Bot
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: card-price-auto-bot
+  cancel-in-progress: false
+
+jobs:
+  scrape-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONIOENCODING: utf-8
+      BATCH_SIZE: "30"
+      SKIP_EXISTING: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install websocket-client beautifulsoup4 requests
+
+      - name: Set up virtual display and check Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "Chrome OK: $(command -v google-chrome)"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "Chromium OK: $(command -v chromium)"
+          else
+            echo "::error::Khong tim thay Google Chrome hoac Chromium tren runner."
+            exit 1
+          fi
+
+      - name: Run Price Bot
+        id: run_bot
+        run: |
+          RAN_ANY=0
+
+          if [ -f "checklist.json" ]; then
+            echo "[*] Chay lo gia MA 25/26 (checklist.json)..."
+            xvfb-run -a python -c "import auto_checklist as ac; ac.CHECKLIST_FILE='checklist.json'; ac.CL_CURSOR_FILE='checklist_cursor.txt'; ac.fetch_prices_from_checklist()"
+            RAN_ANY=1
+          fi
+
+          if [ -f "checklist_wc26.json" ]; then
+            echo "[*] Nghi 15 giay truoc khi chay WC 26..."
+            sleep 15
+            echo "[*] Chay lo gia WC 26 Adrenalyn XL (checklist_wc26.json)..."
+            xvfb-run -a python -c "import auto_checklist as ac; ac.SETS_FILE='sets_wc26.txt'; ac.CHECKLIST_FILE='checklist_wc26.json'; ac.CARDS_REAL_FILE='cards_real_wc26.txt'; ac.CL_CURSOR_FILE='checklist_wc26_cursor.txt'; ac.fetch_prices_from_checklist()"
+            RAN_ANY=1
+          fi
+
+          if [ "$RAN_ANY" -eq 0 ]; then
+            echo "[*] Khong co checklist JSON, chay bot.py mac dinh..."
+            xvfb-run -a python bot.py
+          fi
+
+      - name: Save updated prices to repository
+        if: always() && steps.run_bot.outcome != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for f in latest_prices.json cursor.txt checklist_cursor.txt checklist_wc26_cursor.txt; do
+            if [ -f "$f" ]; then
+              git add "$f"
+            fi
+          done
+
+          if git diff --staged --quiet; then
+            echo "[*] Khong co du lieu gia moi de push."
+          else
+            git commit -m "Auto update prices [skip ci]"
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
