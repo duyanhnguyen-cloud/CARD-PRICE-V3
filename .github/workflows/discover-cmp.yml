@@ -17,13 +17,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python deps
-        run: pip install requests beautifulsoup4 websocket-client
+      - name: Install dependencies
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          fi
+          pip install requests beautifulsoup4 websocket-client
 
       - name: Discover Chrome / Merlin / Prizm auto & patch consoles
         env:
           PYTHONIOENCODING: utf-8
-        run: python discover_cmp_auto_patch.py
+        run: xvfb-run -a --server-args="-screen 0 1280x800x24" python discover_cmp_auto_patch.py
 
       - name: Save sets_cmp_auto_patch.txt
         run: |
