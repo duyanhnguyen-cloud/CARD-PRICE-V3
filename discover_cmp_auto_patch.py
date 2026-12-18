@@ -1,7 +1,7 @@
 import os
 import re
 import time
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -77,7 +77,7 @@ def extract_consoles(html: str, base_url: str) -> list[tuple[str, str]]:
     seen: dict[str, str] = {}
     for a in soup.find_all("a", href=True):
         u = norm_url(a["href"], base_url)
-        if "/console/soccer-cards-" not in u.lower():
+        if not urlparse(u).path.lower().startswith("/console/soccer-cards-"):
             continue
         label = a.get_text(" ", strip=True)
         if u not in seen or (not seen[u] and label):
@@ -107,7 +107,7 @@ def load_existing(path: str) -> dict[str, str]:
     with open(path, "r", encoding="utf-8-sig") as f:
         for line in f:
             s = line.strip()
-            if s.startswith("http") and "/console/soccer-cards-" in s.lower():
+            if s.startswith("http") and urlparse(s).path.lower().startswith("/console/soccer-cards-"):
                 out[norm_url(s)] = "(existing)"
     return out
 
@@ -205,7 +205,7 @@ def main() -> None:
                         print(f"[*] Tim (USE_SEARCH=1): {q}", flush=True)
                         for cu, cname in ac.discover_consoles(cdp, q):
                             u = norm_url(cu)
-                            if "/console/soccer-cards-" in u.lower() and keep_console(u, cname or ""):
+                            if urlparse(u).path.lower().startswith("/console/soccer-cards-") and keep_console(u, cname or ""):
                                 found.setdefault(u, (cname or "").strip())
                         time.sleep(2.0)
         finally:
@@ -215,6 +215,7 @@ def main() -> None:
     ordered = save_results(found)
     print(f"\n[+] XONG! Tong cong {len(ordered)} console -> {OUT_FILE}", flush=True)
     print(f"[*] Tong console Chrome/Merlin/Prizm (ca base/insert) da nhin thay: {len(all_cmp_seen)}", flush=True)
+    other=sorted((u for u in all_cmp_seen if u not in found), key=lambda u: sort_key((u, ""))); print("[*] CMP KHAC:", len(other), flush=True); [print("  ~", u, flush=True) for u in other[:120]]
     for url, name in ordered:
         print(f"  - {url} | {name}", flush=True)
 
