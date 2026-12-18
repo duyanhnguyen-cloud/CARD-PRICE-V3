@@ -1,0 +1,282 @@
+import json
+import os
+import re
+import time
+from collections import Counter
+from urllib.parse import urlparse
+
+import requests
+from bs4 import BeautifulSoup
+
+import auto_checklist as ac
+import bot
+
+SETS_FILE = "sets_cmp_auto_patch.txt"
+CHECKLIST_FILE = "checklist_cmp.json"
+
+MIN_YEAR = int(os.getenv("CMP_MIN_YEAR", "2025"))
+MAX_PAGES = int(os.getenv("CMP_MAX_PAGES", "80"))
+DELAY_SEC = float(os.getenv("CMP_DELAY", "0.4"))
+INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "1") == "1"
+
+HIT_TYPES = ("auto", "patch", "auto_relic")
+YEAR_RE = re.compile(r"\b(20\d{2})\b")
+
+MAIN_CONSOLES_2025_2026 = [
+    "https://www.sportscardspro.com/console/soccer-cards-2026-topps-chrome-mls",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-topps-chrome-premier-league",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-topps-merlin-premier-league",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-prizm-black-nwsl",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-prizm-fifa",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-prizm-monopoly-fifa-world-cup",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-bundesliga",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-mls",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-premier-league",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-sapphire-mls",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-sapphire-uwcl",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-uefa",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-uefa-women%27s-champions-league",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-chrome-uefa-wonderkids",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-stadium-club-chrome-uefa",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-uefa-ultimate-stage-chrome",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-merlin-uefa",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-prizm-fifa",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-prizm-fifa-club-world-cup",
+]
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def url_year(url: str) -> int:
+    years = [int(y) for y in YEAR_RE.findall(url.replace("-", " "))]
+    return max(years) if years else 0
+
+
+def is_cf_blocked(status: int, html: str) -> bool:
+    if status in (403, 429, 503):
+        return True
+    low = (html or "").lower()
+    return (
+        "cf-turnstile" in low
+        or "challenges.cloudflare.com" in low
+        or "<title>just a moment" in low
+    )
+
+
+def has_real_ebay(entry) -> bool:
+    if hasattr(ac, "has_real_ebay"):
+        try:
+            return bool(ac.has_real_ebay(entry))
+        except Exception:
+            pass
+    if not isinstance(entry, dict):
+        return False
+    sales = entry.get("last_sold") or []
+    return any(
+        "giá thị trường" not in (s.get("sold_date") or "").lower()
+        for s in sales
+        if isinstance(s, dict)
+    )
+
+
+def load_auto_consoles(path: str) -> list[str]:
+    out = []
+    if not os.path.exists(path):
+        return out
+    seen = set()
+    with open(path, "r", encoding="utf-8-sig") as f:
+        for line in f:
+            u = line.strip().split("?")[0].split("#")[0].rstrip("/")
+            if not u.startswith("http"):
+                continue
+            if not urlparse(u).path.lower().startswith("/console/soccer-cards-"):
+                continue
+            if u not in seen and url_year(u) >= MIN_YEAR:
+                seen.add(u)
+                out.append(u)
+    return out
+
+
+def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str, bool]:
+    try:
+        r = session.get(url, headers=HEADERS, timeout=25, allow_redirects=True)
+        html = r.text or ""
+        return r.status_code, r.url, html, is_cf_blocked(r.status_code, html)
+    except Exception as exc:
+        print(f"  [ERR] {url}: {exc}", flush=True)
+        return 0, url, "", False
+
+
+def scrape_console(
+    session: requests.Session, console_url: str, hits_only: bool
+) -> tuple[str, list[dict], int, bool]:
+    status, final_url, html, blocked = fetch_html(session, console_url)
+    if blocked or status != 200 or not html:
+        print(f"  [SKIP] status={status} blocked={blocked} | {console_url}", flush=True)
+        return "", [], 0, blocked
+
+    soup0 = BeautifulSoup(html, "html.parser")
+    h1_el = soup0.select_one("h1")
+    set_name = ac.clean_set_name(h1_el.get_text(" ", strip=True) if h1_el else console_url)
+    base_url = final_url.split("?")[0].split("#")[0].rstrip("/")
+
+    seen_urls = set()
+    kept = []
+    raw_total = 0
+
+    def ingest(soup: BeautifulSoup, page_url: str) -> int:
+        nonlocal raw_total
+        rows = ac.extract_console_rows(soup, page_url, set_name)
+        added_raw = 0
+        for it in rows:
+            if it["url"] in seen_urls:
+                continue
+            seen_urls.add(it["url"])
+            added_raw += 1
+            raw_total += 1
+            if hits_only:
+                if it["card_type"] in HIT_TYPES:
+                    kept.append(it)
+            elif it["card_type"] not in ("graded", "lot"):
+                kept.append(it)
+        return added_raw
+
+    ingest(soup0, final_url)
+    visited = {0}
+    cur_cursor = 0
+    next_c = ac.find_next_cursor(soup0, final_url, cur_cursor, visited)
+    pages = 1
+
+    while next_c is not None and pages < MAX_PAGES:
+        pages += 1
+        visited.add(next_c)
+        cur_cursor = next_c
+        page_url = f"{base_url}?cursor={cur_cursor}"
+        time.sleep(DELAY_SEC)
+        st, p_url, p_html, p_blocked = fetch_html(session, page_url)
+        if p_blocked or st != 200 or not p_html:
+            if p_blocked:
+                blocked = True
+            break
+        p_soup = BeautifulSoup(p_html, "html.parser")
+        added_raw = ingest(p_soup, p_url)
+        if added_raw == 0:
+            break
+        next_c = ac.find_next_cursor(p_soup, p_url, cur_cursor, visited)
+
+    return set_name, kept, raw_total, blocked
+
+
+def load_existing_checklist() -> dict[str, dict]:
+    if not os.path.exists(CHECKLIST_FILE):
+        return {}
+    try:
+        items = json.load(open(CHECKLIST_FILE, encoding="utf-8-sig"))
+        return {it["url"]: it for it in items if isinstance(it, dict) and it.get("url")}
+    except Exception:
+        return {}
+
+
+def main() -> None:
+    targets: list[tuple[str, bool]] = []
+    for u in load_auto_consoles(SETS_FILE):
+        targets.append((u, False))
+    if INCLUDE_MAIN:
+        seen = {u for u, _ in targets}
+        for u in MAIN_CONSOLES_2025_2026:
+            if u not in seen and url_year(u) >= MIN_YEAR:
+                seen.add(u)
+                targets.append((u, True))
+
+    print(
+        f"[*] Bat dau sync CMP (MIN_YEAR={MIN_YEAR}, INCLUDE_MAIN={INCLUDE_MAIN}) "
+        f"| tong console: {len(targets)}",
+        flush=True,
+    )
+
+    by_url = load_existing_checklist()
+    session = requests.Session()
+    blocked_list = []
+
+    for idx, (url, hits_only) in enumerate(targets, 1):
+        mode = "HIT_ONLY" if hits_only else "AUTO_SET"
+        print(f"[{idx}/{len(targets)}] ({mode}) {url}", flush=True)
+        set_name, kept, raw_total, blocked = scrape_console(session, url, hits_only)
+        if blocked:
+            blocked_list.append(url)
+        if set_name:
+            priced = sum(1 for it in kept if it.get("market_price_usd", 0) > 0)
+            for it in kept:
+                by_url[it["url"]] = it
+            print(
+                f"  [+] {set_name}: giu {len(kept)}/{raw_total} the "
+                f"(co gia Ungraded: {priced})",
+                flush=True,
+            )
+        time.sleep(DELAY_SEC)
+
+    all_items = sorted(
+        by_url.values(),
+        key=lambda x: (-url_year(x.get("set_name", "")), x.get("key", "")),
+    )
+    with open(CHECKLIST_FILE, "w", encoding="utf-8") as f:
+        json.dump(all_items, f, ensure_ascii=False, separators=(",", ":"))
+
+    data = bot.load_existing_data()
+    seeded = 0
+    for it in all_items:
+        p = it.get("market_price_usd", 0) or 0
+        if p <= 0:
+            continue
+        k = it["key"]
+        if has_real_ebay(data.get(k)):
+            continue
+        c_type = it["card_type"]
+        label = (
+            "Giá thị trường (Base Ungraded)"
+            if c_type == "base"
+            else f"Giá thị trường ({c_type})"
+        )
+        data[k] = {
+            "card_type": c_type,
+            "is_base": c_type == "base",
+            "base_count": 1 if c_type == "base" else 0,
+            "last_sold": [
+                {
+                    "title": f"{it['title']} ({it['set_name']})",
+                    "price_usd": p,
+                    "sold_date": label,
+                    "url": it["url"],
+                    "card_type": c_type,
+                    "is_base": c_type == "base",
+                }
+            ],
+        }
+        seeded += 1
+    bot.save_output(data)
+
+    size_mb = (
+        os.path.getsize("latest_prices.json") / (1024 * 1024)
+        if os.path.exists("latest_prices.json")
+        else 0.0
+    )
+    print("\n[+] HOAN TAT SYNC CMP!", flush=True)
+    print(f"    - Tong checklist_cmp.json: {len(all_items)} the", flush=True)
+    print(f"    - Phan loai: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
+    print(f"    - Seeded/cap nhat gia Ungraded: {seeded} the", flush=True)
+    print(f"    - Tong kho latest_prices.json: {len(data)} the ({size_mb:.2f} MB)", flush=True)
+    if blocked_list:
+        print(f"    - Console bi chan Cloudflare ({len(blocked_list)}):", flush=True)
+        for bu in blocked_list:
+            print(f"      * {bu}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
