@@ -47,6 +47,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var visualResultsBox: LinearLayout
     private lateinit var ocrLabel: TextView
     private lateinit var queryInput: EditText
+    private var activeTypeFilter: String = ""
+    private var suppressSuggest: Boolean = false
+    private var suggestRunnable: Runnable? = null
+    private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var smartSuggestBox: LinearLayout
+    private val filterChipViews = linkedMapOf<String, TextView>()
     private lateinit var rateInput: EditText
     private lateinit var marginInput: EditText
     private lateinit var limitGroup: RadioGroup
@@ -291,6 +297,7 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
 
+        setupSmartSearchUi(root)
         scroll.addView(root)
         return scroll
     }
@@ -343,7 +350,7 @@ class MainActivity : ComponentActivity() {
             .addOnSuccessListener { result ->
                 val query = QueryBuilder.fromOcr(result.text)
                 if (query.isNotBlank()) {
-                    queryInput.setText(query)
+                    setQueryQuietly(query)
                     ocrLabel.text = "ℹ️ OCR dự phòng: $query"
                     search()
                 } else {
@@ -398,7 +405,7 @@ class MainActivity : ComponentActivity() {
                         background = roundedBg("#F5F3FF", "#C4B5FD", 8)
                         setPadding(dp(10), dp(8), dp(10), dp(8))
                         setOnClickListener {
-                            queryInput.setText(primaryQ)
+                            setQueryQuietly(primaryQ)
                             search(fallbackQuery = fallbackQ)
                         }
                     }
@@ -430,7 +437,7 @@ class MainActivity : ComponentActivity() {
 
                     if (fallbackQ != null) {
                         val altBtn = styledButton("Tìm rộng hơn: $fallbackQ", "#EDE9FE", "#5B21B6") {
-                            queryInput.setText(fallbackQ)
+                            setQueryQuietly(fallbackQ)
                             search()
                         }
                         visualResultsBox.addView(altBtn, LinearLayout.LayoutParams(
@@ -438,7 +445,7 @@ class MainActivity : ComponentActivity() {
                         ).apply { topMargin = dp(6) })
                     }
 
-                    queryInput.setText(primaryQ)
+                    setQueryQuietly(primaryQ)
                     ocrLabel.text = "✅ AI nhận diện: ${card.summaryTitle()}"
                     search(fallbackQuery = fallbackQ)
                 },
@@ -484,10 +491,15 @@ class MainActivity : ComponentActivity() {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
     }
 
-    private fun search(fallbackQuery: String? = null) {
+    private fun search(fallbackQuery: String? = null, exactKey: String? = null) {
         val rawQ = queryInput.text.toString().trim()
-        if (rawQ.isEmpty()) { toast("Vui lòng chụp ảnh hoặc nhập tên thẻ trước"); return }
+        if (rawQ.isEmpty() && exactKey.isNullOrBlank()) {
+            toast("Vui l\u00f2ng ch\u1ee5p \u1ea3nh ho\u1eb7c nh\u1eadp t\u00ean th\u1ebb tr\u01b0\u1edbc")
+            return
+        }
         val limit = if (radio5.isChecked) 5 else 10
+        if (::smartSuggestBox.isInitialized) smartSuggestBox.visibility = View.GONE
+        hideKeyboard()
 
         val rate = rateInput.text.toString().toDoubleOrNull() ?: 26000.0
         val margin = marginInput.text.toString().toDoubleOrNull() ?: 0.0
@@ -501,13 +513,19 @@ class MainActivity : ComponentActivity() {
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
-        EbayClient.fetchLastSoldAuto(rawQ, limit) { res ->
+        EbayClient.fetchLastSoldAuto(
+            rawQuery = rawQ,
+            limit = limit,
+            typeFilter = activeTypeFilter,
+            exactKey = exactKey,
+            allowDidYouMean = fallbackQuery.isNullOrBlank()
+        ) { res ->
             res.fold(
                 onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
                 onFailure = { e ->
                     if (!fallbackQuery.isNullOrBlank() && !fallbackQuery.equals(rawQ, ignoreCase = true)) {
-                        ocrLabel.text = "ℹ️ Không khớp bản kèm mã số, tự thử tìm rộng: $fallbackQuery"
-                        queryInput.setText(fallbackQuery)
+                        ocrLabel.text = "Kh\u00f4ng kh\u1edbp b\u1ea3n k\u00e8m m\u00e3 s\u1ed1, t\u1ef1 th\u1eed t\u00ecm r\u1ed9ng: $fallbackQuery"
+                        setQueryQuietly(fallbackQuery)
                         search(fallbackQuery = null)
                     } else {
                         progress.visibility = View.GONE
@@ -515,13 +533,12 @@ class MainActivity : ComponentActivity() {
                         resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
                         resultText.setTextColor(Color.parseColor("#991B1B"))
                         copyPriceBtn.visibility = View.GONE
-                        resultText.text = "❌ ${e.message}"
+                        resultText.text = "\u26a0 ${e.message}"
                     }
                 }
             )
         }
     }
-
     private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
         progress.visibility = View.GONE
         resultCard.visibility = View.VISIBLE
@@ -532,26 +549,34 @@ class MainActivity : ComponentActivity() {
             resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
             resultText.setTextColor(Color.parseColor("#92400E"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "⚠️ Không tìm thấy giao dịch khớp. Hãy bấm '👁️ Nhận diện lại bằng AI (Vision)' ở trên!"
+            resultText.text = "\u26a0 Kh\u00f4ng t\u00ecm th\u1ea5y giao d\u1ecbch kh\u1edbp. H\u00e3y th\u1eed g\u00f5 ng\u1eafn g\u1ecdn h\u01a1n ho\u1eb7c qu\u00e9t l\u1ea1i b\u1eb1ng Vision AI."
             return
         }
 
-        resultCard.background = roundedBg("#ECFDF5", "#6EE7B7", 14)
-        resultText.setTextColor(Color.parseColor("#064E3B"))
+        if (fetchRes.didYouMean) {
+            resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
+            resultText.setTextColor(Color.parseColor("#92400E"))
+        } else {
+            resultCard.background = roundedBg("#ECFDF5", "#6EE7B7", 14)
+            resultText.setTextColor(Color.parseColor("#064E3B"))
+        }
         copyPriceBtn.visibility = View.VISIBLE
 
         val suggested = Pricing.suggestedVnd(stats.median, rate, margin)
         lastSuggestedPriceText = Pricing.vnd(suggested)
 
         resultText.text = buildString {
-            append("💰 GIÁ GỢI Ý BÁN: ${Pricing.vnd(suggested)}\n\n")
-            append("• Trung vị (Median): ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})\n")
-            append("• Trung bình (Mean): ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})\n")
-            append("• Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}\n")
-            append("• Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu chuẩn)")
+            if (fetchRes.didYouMean) {
+                append("\u26a1 Ch\u01b0a kh\u1edbp tuy\u1ec7t \u0111\u1ed1i \u2013 g\u1ee3i \u00fd g\u1ea7n nh\u1ea5t:\n")
+            }
+            append("GI\u00c1 G\u1ee2I \u00dd B\u00c1N: ${Pricing.vnd(suggested)}\n\n")
+            append("\u2022 Trung v\u1ecb (Median): ${Pricing.usd(stats.median)} (\u2248 ${Pricing.vnd(stats.median * rate)})\n")
+            append("\u2022 Trung b\u00ecnh (Mean): ${Pricing.usd(stats.mean)} (\u2248 ${Pricing.vnd(stats.mean * rate)})\n")
+            append("\u2022 Kho\u1ea3ng gi\u00e1: ${Pricing.usd(stats.low)} \u2013 ${Pricing.usd(stats.high)}\n")
+            append("\u2022 Ngu\u1ed3n: ${fetchRes.sourceName} (${stats.used}/${stats.total} m\u1eabu chu\u1ea9n)")
         }
 
-        salesBox.addView(label("Danh sách ${sales.size} giao dịch đã bán gần nhất:", 14f, true, "#111827"))
+        salesBox.addView(label("Danh s\u00e1ch ${sales.size} giao d\u1ecbch / gi\u00e1 tham kh\u1ea3o:", 14f, true, "#111827"))
 
         sales.forEachIndexed { index, s ->
             val itemCard = LinearLayout(this).apply {
@@ -564,9 +589,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            val dateInfo = if (s.date.isNotEmpty()) "  •  ${s.date}" else ""
+            val cleanDate = SmartSearch.cleanDisplayDate(s.date)
+            val dateInfo = if (cleanDate.isNotEmpty()) "  \u2022  $cleanDate" else ""
             val priceLine = TextView(this).apply {
-                text = "#${index + 1}  ${Pricing.usd(s.priceUsd)} (≈ ${Pricing.vnd(s.priceUsd * rate)})$dateInfo"
+                text = "#${index + 1}  ${Pricing.usd(s.priceUsd)} (\u2248 ${Pricing.vnd(s.priceUsd * rate)})$dateInfo"
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.parseColor("#059669"))
@@ -584,7 +610,292 @@ class MainActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(6) })
         }
+
+        if (fetchRes.suggestions.isNotEmpty()) {
+            val headerTxt = if (fetchRes.didYouMean) {
+                "C\u00f3 th\u1ec3 b\u1ea1n mu\u1ed1n t\u00ecm (b\u1ea5m \u0111\u1ec3 xem gi\u00e1):"
+            } else {
+                "C\u00f3 th\u1ec3 b\u1ea1n c\u0169ng \u0111ang t\u00ecm (${fetchRes.suggestions.size}):"
+            }
+            salesBox.addView(label(headerTxt, 13f, true, "#374151"), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) })
+
+            val relCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg("#F8FAFC", "#CBD5E1", 10)
+                setPadding(dp(4), dp(2), dp(4), dp(2))
+            }
+            fetchRes.suggestions.forEachIndexed { idx, hit ->
+                addSuggestionRow(relCard, hit, rate, idx < fetchRes.suggestions.size - 1)
+            }
+            salesBox.addView(relCard, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) })
+        }
     }
 
+    private fun setupSmartSearchUi(root: LinearLayout) {
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val chipDefs = listOf(
+            "" to "T\u1ea5t c\u1ea3",
+            "auto" to "Auto",
+            "patch" to "Patch",
+            "base" to "Base"
+        )
+        filterChipViews.clear()
+        chipDefs.forEach { (code, title) ->
+            val tv = TextView(this).apply {
+                text = title
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                setOnClickListener {
+                    activeTypeFilter = if (activeTypeFilter == code && code.isNotEmpty()) "" else code
+                    updateChipStyles()
+                    val q = queryInput.text.toString().trim()
+                    if (q.length >= 2 || activeTypeFilter.isNotEmpty()) {
+                        triggerSuggest(q, immediate = true)
+                    } else {
+                        smartSuggestBox.visibility = View.GONE
+                    }
+                }
+            }
+            filterChipViews[code] = tv
+            chipRow.addView(tv, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { rightMargin = dp(6) })
+        }
+        updateChipStyles()
+
+        smartSuggestBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg("#F8FAFC", "#CBD5E1", 10)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            visibility = View.GONE
+        }
+
+        val qParent = queryInput.parent as? LinearLayout
+        val qGrand = qParent?.parent as? LinearLayout
+        if (qParent != null && qParent.orientation == LinearLayout.HORIZONTAL && qGrand != null) {
+            val idx = qGrand.indexOfChild(qParent)
+            qGrand.addView(chipRow, idx + 1, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) })
+            qGrand.addView(smartSuggestBox, idx + 2, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) })
+        } else if (qParent != null && qParent.orientation == LinearLayout.VERTICAL) {
+            val idx = qParent.indexOfChild(queryInput)
+            qParent.addView(chipRow, idx + 1, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) })
+            qParent.addView(smartSuggestBox, idx + 2, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) })
+        } else {
+            root.addView(chipRow, 0, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) })
+            root.addView(smartSuggestBox, 1, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) })
+        }
+
+        queryInput.setSingleLine(true)
+        queryInput.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        queryInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
+                actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
+                actionId == android.view.inputmethod.EditorInfo.IME_NULL
+            ) {
+                search()
+                true
+            } else false
+        }
+
+        queryInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (suppressSuggest) return
+                val q = s?.toString()?.trim() ?: ""
+                if (q.length >= 2 || (q.isEmpty() && activeTypeFilter.isNotEmpty())) {
+                    triggerSuggest(q, immediate = false)
+                } else {
+                    suggestRunnable?.let { uiHandler.removeCallbacks(it) }
+                    smartSuggestBox.visibility = View.GONE
+                }
+            }
+        })
+
+        EbayClient.warmupRepoAsync()
+    }
+
+    private fun updateChipStyles() {
+        filterChipViews.forEach { (code, tv) ->
+            val selected = code == activeTypeFilter
+            if (selected) {
+                val (bg, fg) = when (code) {
+                    "auto" -> "#6D28D9" to "#FFFFFF"
+                    "patch" -> "#C2410C" to "#FFFFFF"
+                    "base" -> "#334155" to "#FFFFFF"
+                    else -> "#059669" to "#FFFFFF"
+                }
+                tv.background = roundedBg(bg, bg, 16)
+                tv.setTextColor(Color.parseColor(fg))
+            } else {
+                tv.background = roundedBg("#F1F5F9", "#CBD5E1", 16)
+                tv.setTextColor(Color.parseColor("#334155"))
+            }
+        }
+    }
+
+    private fun setQueryQuietly(text: String) {
+        suppressSuggest = true
+        try {
+            queryInput.setText(text)
+            queryInput.setSelection(text.length)
+        } finally {
+            suppressSuggest = false
+        }
+    }
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        imm?.hideSoftInputFromWindow(queryInput.windowToken, 0)
+    }
+
+    private fun triggerSuggest(q: String, immediate: Boolean) {
+        suggestRunnable?.let { uiHandler.removeCallbacks(it) }
+        val r = Runnable {
+            EbayClient.suggestCards(q, activeTypeFilter, 8) { resp ->
+                if (!suppressSuggest) renderSuggestions(resp)
+            }
+        }
+        suggestRunnable = r
+        uiHandler.postDelayed(r, if (immediate) 10L else 120L)
+    }
+
+    private fun renderSuggestions(resp: SearchResponse) {
+        smartSuggestBox.removeAllViews()
+        if (queryInput.text.toString().trim().isEmpty() && activeTypeFilter.isEmpty()) {
+            smartSuggestBox.visibility = View.GONE
+            return
+        }
+        smartSuggestBox.visibility = View.VISIBLE
+        val header = TextView(this).apply {
+            textSize = 11.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            if (resp.hits.isEmpty()) {
+                text = "Kh\u00f4ng t\u00ecm th\u1ea5y th\u1ebb kh\u1edbp \"${resp.query}\""
+                setTextColor(Color.parseColor("#991B1B"))
+            } else if (resp.didYouMean) {
+                text = "\u26a1 C\u00f3 th\u1ec3 b\u1ea1n mu\u1ed1n t\u00ecm (${resp.elapsedMs}ms):"
+                setTextColor(Color.parseColor("#B45309"))
+            } else {
+                text = "\u26a1 G\u1ee3i \u00fd (${resp.totalMatched} th\u1ebb kh\u1edbp \u2022 ${resp.elapsedMs}ms):"
+                setTextColor(Color.parseColor("#475569"))
+            }
+        }
+        smartSuggestBox.addView(header)
+
+        val rate = rateInput.text.toString().toDoubleOrNull() ?: 26000.0
+        resp.hits.forEachIndexed { idx, hit ->
+            addSuggestionRow(smartSuggestBox, hit, rate, idx < resp.hits.size - 1)
+        }
+    }
+
+    private fun addSuggestionRow(parent: LinearLayout, hit: SearchHit, rate: Double, showDivider: Boolean) {
+        val c = hit.card
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            setOnClickListener {
+                hideKeyboard()
+                smartSuggestBox.visibility = View.GONE
+                setQueryQuietly(c.key)
+                search(fallbackQuery = null, exactKey = c.key)
+            }
+        }
+
+        val topLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val titleView = TextView(this).apply {
+            text = c.displayTitle
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#111827"))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val priceView = TextView(this).apply {
+            text = Pricing.usd(c.priceUsd)
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#059669"))
+            setPadding(dp(8), 0, 0, 0)
+        }
+        topLine.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topLine.addView(priceView)
+
+        val subLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, 0)
+        }
+        val (badgeTxt, badgeBg, badgeFg) = when (c.cardType) {
+            "auto" -> Triple("AUTO", "#EDE9FE", "#6D28D9")
+            "patch" -> Triple("PATCH", "#FFEDD5", "#C2410C")
+            "auto_relic" -> Triple("AUTO+RELIC", "#FCE7F3", "#BE185D")
+            "numbered" -> Triple("NUMBERED", "#FEF3C7", "#B45309")
+            "insert" -> Triple("INSERT", "#DBEAFE", "#1D4ED8")
+            "parallel" -> Triple("PARALLEL", "#E0E7FF", "#4338CA")
+            else -> Triple("BASE", "#E2E8F0", "#334155")
+        }
+        val badgeView = TextView(this).apply {
+            text = badgeTxt
+            textSize = 9.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor(badgeFg))
+            background = roundedBg(badgeBg, badgeBg, 6)
+            setPadding(dp(5), dp(1), dp(5), dp(1))
+        }
+        val srcTag = if (c.hasRealEbay) "eBay" else "TT"
+        val metaText = buildString {
+            if (c.setName.isNotEmpty()) append(c.setName)
+            if (isNotEmpty()) append(" \u2022 ")
+            append(srcTag)
+            append(" \u2022 \u2248 ")
+            append(Pricing.vnd(c.priceUsd * rate))
+        }
+        val metaView = TextView(this).apply {
+            text = metaText
+            textSize = 11f
+            setTextColor(Color.parseColor("#64748B"))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(6), 0, 0, 0)
+        }
+        subLine.addView(badgeView)
+        subLine.addView(metaView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        row.addView(topLine)
+        row.addView(subLine)
+        parent.addView(row)
+
+        if (showDivider) {
+            val div = View(this).apply {
+                setBackgroundColor(Color.parseColor("#E2E8F0"))
+            }
+            parent.addView(div, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+        }
+    }
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 }

@@ -25,7 +25,9 @@ data class VisualMatch(
 data class FetchResult(
     val sales: List<Sale>,
     val isSoldData: Boolean,
-    val sourceName: String
+    val sourceName: String,
+    val suggestions: List<SearchHit> = emptyList(),
+    val didYouMean: Boolean = false
 )
 
 object EbayClient {
@@ -35,6 +37,13 @@ object EbayClient {
 
     @Volatile private var cachedBotJson: String? = null
     @Volatile private var cachedBotTimeMs: Long = 0L
+    @Volatile private var cachedIndex: RepoIndex? = null
+    @Volatile private var cachedIndexTimeMs: Long = 0L
+    private val indexLock = Any()
+    private val suggestSeq = java.util.concurrent.atomic.AtomicInteger(0)
+    private val suggestExec = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "smart-search").apply { isDaemon = true }
+    }
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -212,20 +221,86 @@ object EbayClient {
      * Thu thập 5-10 giao dịch Last Sold tự động, tự động thử nhiều biến thể từ khóa từ chi tiết đến tổng quát
      * để đảm bảo luôn ra kết quả giá thực tế ngay cả khi Bot GitHub chưa chạy.
      */
+    private fun getOrLoadIndex(forceRefresh: Boolean = false): RepoIndex? {
+        val now = System.currentTimeMillis()
+        val cur = cachedIndex
+        if (!forceRefresh && cur != null && now - cachedIndexTimeMs < 120_000L) {
+            return cur
+        }
+        synchronized(indexLock) {
+            val again = cachedIndex
+            val t2 = System.currentTimeMillis()
+            if (!forceRefresh && again != null && t2 - cachedIndexTimeMs < 120_000L) {
+                return again
+            }
+            val nocacheUrl = "$BOT_JSON_URL?t=${t2 / 60000}"
+            val req = Request.Builder()
+                .url(nocacheUrl)
+                .header("User-Agent", UA)
+                .build()
+            return try {
+                val body = http.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return again
+                    resp.body?.string() ?: ""
+                }
+                if (body.isBlank()) return again
+                val idx = SmartSearch.buildIndex(body)
+                cachedBotJson = body
+                cachedBotTimeMs = t2
+                cachedIndex = idx
+                cachedIndexTimeMs = t2
+                idx
+            } catch (_: Exception) {
+                again
+            }
+        }
+    }
+
+    fun warmupRepoAsync() {
+        suggestExec.execute {
+            try { getOrLoadIndex(false) } catch (_: Exception) {}
+        }
+    }
+
+    fun suggestCards(
+        rawQuery: String,
+        typeFilter: String = "",
+        limit: Int = 8,
+        onResult: (SearchResponse) -> Unit
+    ) {
+        val seq = suggestSeq.incrementAndGet()
+        val mainHandler = Handler(Looper.getMainLooper())
+        suggestExec.execute {
+            val idx = getOrLoadIndex(false)
+            if (seq != suggestSeq.get()) return@execute
+            if (idx == null) {
+                mainHandler.post {
+                    if (seq == suggestSeq.get()) {
+                        onResult(SearchResponse(rawQuery, emptyList(), 0, false, 0L))
+                    }
+                }
+                return@execute
+            }
+            val resp = SmartSearch.search(idx, rawQuery, typeFilter, limit)
+            if (seq == suggestSeq.get()) {
+                mainHandler.post {
+                    if (seq == suggestSeq.get()) onResult(resp)
+                }
+            }
+        }
+    }
+
     fun fetchLastSoldAuto(
         rawQuery: String,
         limit: Int = 10,
+        typeFilter: String = "",
+        exactKey: String? = null,
+        allowDidYouMean: Boolean = true,
         onResult: (Result<FetchResult>) -> Unit
     ) {
         val cleanRaw = QueryBuilder.cleanRaw(rawQuery)
         val normQuery = QueryBuilder.normalizeQuery(rawQuery)
         val primaryQuery = cleanRaw.ifEmpty { normQuery }
-        val rawYears = Regex("""\b(20\d{2})\b""").findAll(cleanRaw).map { it.value }.toSet()
-        val rawCardNums = Regex("""#\s*([a-z0-9]+)""").findAll(cleanRaw).map { it.groupValues[1] }.toSet()
-
-        val botCandidates = LinkedHashSet<String>()
-        if (cleanRaw.isNotEmpty()) botCandidates.add(cleanRaw)
-        if (normQuery.isNotEmpty()) botCandidates.add(normQuery)
 
         val queryCandidates = LinkedHashSet<String>()
         if (normQuery.isNotEmpty()) queryCandidates.add(normQuery)
@@ -237,251 +312,90 @@ object EbayClient {
 
         val mainHandler = Handler(Looper.getMainLooper())
         Thread {
-            // Bước 1: Kiểm tra kho dữ liệu từ Bot GitHub hàng giờ
-            for (q in botCandidates) {
-                val botResult = try { fetchFromBotRepository(q, limit, rawYears, rawCardNums) } catch (_: Exception) { null }
-                if (botResult != null && botResult.sales.isNotEmpty()) {
-                    mainHandler.post { onResult(Result.success(botResult)) }
+            val idx = try { getOrLoadIndex(false) } catch (_: Exception) { null }
+            val timeNote = if (idx != null && idx.updatedAt.isNotEmpty()) " \u2022 ${idx.updatedAt}" else ""
+
+            if (idx != null && !exactKey.isNullOrBlank()) {
+                val exactCard = idx.byKey[exactKey]
+                if (exactCard != null && exactCard.sales.isNotEmpty()) {
+                    val related = SmartSearch.search(idx, exactCard.displayTitle, typeFilter, 6)
+                        .hits.filter { it.card.key != exactCard.key }.take(5)
+                    val res = FetchResult(
+                        sales = exactCard.sales.take(limit),
+                        isSoldData = true,
+                        sourceName = "Kho th\u1ebb (${exactCard.key}$timeNote)",
+                        suggestions = related,
+                        didYouMean = false
+                    )
+                    mainHandler.post { onResult(Result.success(res)) }
                     return@Thread
                 }
             }
 
-            // Bước 2: Nguồn mở SportsCardsPro (Dữ liệu eBay Sold thực tế cho thẻ bóng đá & thể thao)
-            for (q in queryCandidates) {
-                val scpSales = try { fetchDetailedSoldFromPriceCharting("www.sportscardspro.com", q, limit) } catch (_: Exception) { emptyList() }
-                if (scpSales.isNotEmpty()) {
-                    mainHandler.post {
-                        onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro: $q)")))
+            val smartResp = if (idx != null && primaryQuery.isNotEmpty()) {
+                try { SmartSearch.search(idx, primaryQuery, typeFilter, maxOf(limit, 8)) } catch (_: Exception) { null }
+            } else null
+
+            if (smartResp != null && smartResp.hits.isNotEmpty() && !smartResp.didYouMean) {
+                val top = smartResp.hits[0]
+                if (top.card.sales.isNotEmpty() && (top.score >= 95f || top.matchedAllCore)) {
+                    val res = FetchResult(
+                        sales = top.card.sales.take(limit),
+                        isSoldData = true,
+                        sourceName = "Kho th\u1ebb (${top.card.key}$timeNote)",
+                        suggestions = smartResp.hits.drop(1).take(5),
+                        didYouMean = false
+                    )
+                    mainHandler.post { onResult(Result.success(res)) }
+                    return@Thread
+                }
+            }
+
+            if (typeFilter.isEmpty()) {
+                for (q in queryCandidates) {
+                    val scpSales = try { fetchDetailedSoldFromPriceCharting("www.sportscardspro.com", q, limit) } catch (_: Exception) { emptyList() }
+                    if (scpSales.isNotEmpty()) {
+                        val rel = smartResp?.hits?.take(5) ?: emptyList()
+                        mainHandler.post {
+                            onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro: $q)", suggestions = rel)))
+                        }
+                        return@Thread
                     }
-                    return@Thread
                 }
-            }
 
-            // Bước 3: Nguồn mở PriceCharting (Pokémon, Yu-Gi-Oh!, TCG & thể thao)
-            for (q in queryCandidates) {
-                val pcSales = try { fetchDetailedSoldFromPriceCharting("www.pricecharting.com", q, limit) } catch (_: Exception) { emptyList() }
-                if (pcSales.isNotEmpty()) {
-                    mainHandler.post {
-                        onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting: $q)")))
+                for (q in queryCandidates) {
+                    val pcSales = try { fetchDetailedSoldFromPriceCharting("www.pricecharting.com", q, limit) } catch (_: Exception) { emptyList() }
+                    if (pcSales.isNotEmpty()) {
+                        val rel = smartResp?.hits?.take(5) ?: emptyList()
+                        mainHandler.post {
+                            onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting: $q)", suggestions = rel)))
+                        }
+                        return@Thread
                     }
-                    return@Thread
                 }
             }
 
+            if (allowDidYouMean && smartResp != null && smartResp.hits.isNotEmpty()) {
+                val top = smartResp.hits[0]
+                val res = FetchResult(
+                    sales = top.card.sales.take(limit),
+                    isSoldData = true,
+                    sourceName = "G\u1ee3i \u00fd g\u1ea7n nh\u1ea5t (${top.card.key}$timeNote)",
+                    suggestions = smartResp.hits.drop(1).take(6),
+                    didYouMean = true
+                )
+                mainHandler.post { onResult(Result.success(res)) }
+                return@Thread
+            }
+
+            val filterNote = if (typeFilter.isNotEmpty()) " (b\u1ed9 l\u1ecdc: ${typeFilter.uppercase(Locale.ROOT)})" else ""
             mainHandler.post {
                 onResult(Result.failure(RuntimeException(
-                    "Chưa tìm thấy giao dịch khớp cho \"$primaryQuery\". Hãy kiểm tra kết nối mạng hoặc gõ tên cầu thủ ngắn gọn (VD: lionel messi)."
+                    "Ch\u01b0a t\u00ecm th\u1ea5y th\u1ebb kh\u1edbp cho \"$primaryQuery\"$filterNote. H\u00e3y th\u1eed g\u00f5 ng\u1eafn g\u1ecdn h\u01a1n (VD: messi auto) ho\u1eb7c ch\u1ecdn T\u1ea5t c\u1ea3."
                 )))
             }
         }.start()
     }
-
-    private val repoNoiseWords = setOf(
-        "prices", "price", "for", "of", "the", "and", "with", "from", "checklist",
-        "soccer", "football", "card", "cards", "trading", "game",
-        "uefa", "fifa", "club", "competitions", "edition", "series", "base"
-    )
-
-    private fun tokenizeForRepo(text: String): Set<String> {
-        val cleaned = text.lowercase(Locale.ROOT)
-            .replace(Regex("""\b(20\d{2})\s*[-/]\s*\d{2}\b"""), "$1")
-        return Regex("""[a-z0-9]+""").findAll(cleaned)
-            .map { it.value }
-            .filter { (it.length >= 2 || it.all { c -> c.isDigit() }) && it !in repoNoiseWords }
-            .toSet()
-    }
-
-    private fun fetchFromBotRepository(
-        query: String,
-        limit: Int,
-        requiredYears: Set<String> = emptySet(),
-        requiredNums: Set<String> = emptySet()
-    ): FetchResult? {
-        val now = System.currentTimeMillis()
-        val cached = cachedBotJson
-        val jsonStr = if (cached != null && now - cachedBotTimeMs < 60_000L) {
-            cached
-        } else {
-            val nocacheUrl = "$BOT_JSON_URL?t=${now / 60000}"
-            val req = Request.Builder()
-                .url(nocacheUrl)
-                .header("User-Agent", UA)
-                .build()
-            val body = http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                resp.body?.string() ?: ""
-            }
-            if (body.isNotBlank()) {
-                cachedBotJson = body
-                cachedBotTimeMs = now
-            }
-            body
-        }
-        if (jsonStr.isBlank()) return null
-
-        val root = JSONObject(jsonStr)
-        val updatedAt = root.optString("updated_at", "")
-        val dataObj = root.optJSONObject("data") ?: return null
-
-        val qClean = query.lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ").trim()
-        val nonHitRe = Regex("""\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b""")
-        val autoRe = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b""")
-        val patchRe = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""")
-        val hitQuery = qClean.replace(nonHitRe, " ")
-        val wantAuto = autoRe.containsMatchIn(hitQuery)
-        val wantPatch = patchRe.containsMatchIn(hitQuery)
-        val wantBase = Regex("""\bbase\b""").containsMatchIn(qClean) && !wantAuto && !wantPatch
-        val qTokens = tokenizeForRepo(qClean)
-        val hitSynTokens = hashSetOf(
-            "auto", "autos", "autograph", "autographs", "autographed", "signed",
-            "signature", "signatures", "penmanship", "ink", "graph", "graphs",
-            "patch", "patches", "relic", "relics", "jersey", "jerseys",
-            "memorabilia", "swatch", "swatches", "material", "materials", "worn"
-        )
-        if (wantAuto || wantPatch) hitSynTokens.add("rpa")
-        val rawCore = qTokens - hitSynTokens
-        val coreQTokens = if (rawCore.isEmpty()) qTokens else rawCore
-        val specificTokens = qTokens - coreQTokens
-        if (qTokens.isEmpty()) return null
-
-        var bestKey: String? = null
-        var bestExact = false
-        var bestMatchedInKey = false
-        var bestRealEbay = false
-        var bestTypeMatch = -1
-        var bestSpecificHits = -1
-        var bestBaseMatch = -1
-        var bestTitleHits = -1
-        var bestExtra = Int.MAX_VALUE
-        var bestSoldCount = -1
-
-        val keys = dataObj.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            val kLower = k.lowercase(Locale.ROOT).trim()
-            val kTokens = tokenizeForRepo(kLower)
-            if (kTokens.isEmpty()) continue
-
-            if (requiredYears.isNotEmpty() && !kTokens.containsAll(requiredYears)) continue
-            if (requiredNums.isNotEmpty() && !kTokens.containsAll(requiredNums)) continue
-
-            val cardObj = dataObj.optJSONObject(k) ?: continue
-            val soldArr = cardObj.optJSONArray("last_sold") ?: continue
-            if (soldArr.length() == 0) continue
-
-            val matchedInKey = kTokens.containsAll(coreQTokens)
-            val titleHits = if (matchedInKey) {
-                0
-            } else {
-                if (kTokens.none { it in coreQTokens }) continue
-                val missingTokens = coreQTokens - kTokens
-                val hits = (0 until soldArr.length()).count { idx ->
-                    val tLower = soldArr.optJSONObject(idx)?.optString("title", "")?.lowercase(Locale.ROOT) ?: ""
-                    tLower.isNotEmpty() && tokenizeForRepo(tLower).containsAll(missingTokens)
-                }
-                if (hits == 0) continue
-                hits
-            }
-
-            val isExact = kLower == qClean
-            val hasRealEbay = (0 until soldArr.length()).any { idx ->
-                val sd = soldArr.optJSONObject(idx)?.optString("sold_date", "")?.lowercase(Locale.ROOT) ?: ""
-                !sd.contains("giá thị trường")
-            }
-            val cType = cardObj.optString("card_type", "").lowercase(Locale.ROOT)
-            val baseMatch = if (wantBase) {
-                if (cType == "base" || cardObj.optBoolean("is_base", false)) 1 else 0
-            } else 0
-            val sampleText = kLower + " " + (soldArr.optJSONObject(0)?.optString("title", "")?.lowercase(Locale.ROOT) ?: "")
-            val hitText = sampleText.replace(nonHitRe, " ")
-            val textAuto = autoRe.containsMatchIn(hitText)
-            val textPatch = patchRe.containsMatchIn(hitText)
-            val effAuto = when (cType) {
-                "auto" -> true
-                "patch" -> false
-                "auto_relic" -> if (textAuto || textPatch) textAuto else true
-                else -> textAuto
-            }
-            val effPatch = when (cType) {
-                "patch" -> true
-                "auto" -> false
-                "auto_relic" -> if (textAuto || textPatch) textPatch else true
-                else -> textPatch
-            }
-            val typeMatch = when {
-                wantAuto && wantPatch -> if (effAuto && effPatch) 2 else -1
-                wantAuto -> if (effAuto && !effPatch) 2 else if (effAuto) 1 else -1
-                wantPatch -> if (effPatch && !effAuto) 2 else if (effPatch) 1 else -1
-                else -> 0
-            }
-            if (typeMatch < 0) continue
-            val specificHits = if (specificTokens.isEmpty()) 0 else {
-                val inKey = specificTokens.count { it in kTokens }
-                var inTitle = 0
-                if (inKey < specificTokens.size) {
-                    for (idx in 0 until soldArr.length()) {
-                        val tLow = soldArr.optJSONObject(idx)?.optString("title", "")?.lowercase(Locale.ROOT) ?: ""
-                        val tTokens = tokenizeForRepo(tLow)
-                        val cnt = specificTokens.count { it in tTokens }
-                        if (cnt > inTitle) inTitle = cnt
-                    }
-                }
-                maxOf(inKey, inTitle)
-            }
-            val extra = (kTokens - qTokens).size
-            val soldCount = soldArr.length()
-
-            val isBetter = when {
-                bestKey == null -> true
-                isExact != bestExact -> isExact
-                matchedInKey != bestMatchedInKey -> matchedInKey
-                typeMatch != bestTypeMatch -> typeMatch > bestTypeMatch
-                specificHits != bestSpecificHits -> specificHits > bestSpecificHits
-                baseMatch != bestBaseMatch -> baseMatch > bestBaseMatch
-                hasRealEbay != bestRealEbay -> hasRealEbay
-                titleHits != bestTitleHits -> titleHits > bestTitleHits
-                extra != bestExtra -> extra < bestExtra
-                else -> soldCount > bestSoldCount
-            }
-            if (isBetter) {
-                bestKey = k
-                bestExact = isExact
-                bestMatchedInKey = matchedInKey
-                bestRealEbay = hasRealEbay
-                bestTypeMatch = typeMatch
-                bestSpecificHits = specificHits
-                bestBaseMatch = baseMatch
-                bestTitleHits = titleHits
-                bestExtra = extra
-                bestSoldCount = soldCount
-            }
-        }
-
-        val matchedKey = bestKey ?: return null
-        val cardObj = dataObj.optJSONObject(matchedKey) ?: return null
-        val soldArr = cardObj.optJSONArray("last_sold") ?: return null
-
-        val sales = ArrayList<Sale>()
-        for (i in 0 until minOf(soldArr.length(), limit)) {
-            val item = soldArr.optJSONObject(i) ?: continue
-            val title = item.optString("title", "")
-            val price = item.optDouble("price_usd", 0.0)
-            val date = item.optString("sold_date", "")
-            val url = item.optString("url", "")
-            if (title.isNotEmpty() && price > 0.0) {
-                sales.add(Sale(title, price, date, url))
-            }
-        }
-
-        if (sales.isEmpty()) return null
-        val timeNote = if (updatedAt.isNotEmpty()) " • $updatedAt" else ""
-        return FetchResult(
-            sales = sales,
-            isSoldData = true,
-            sourceName = "Bot eBay Hàng Giờ ($matchedKey$timeNote)"
-        )
-    }
-
     private fun fetchDetailedSoldFromPriceCharting(domain: String, query: String, limit: Int): List<Sale> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val searchUrl = "https://$domain/search-products?q=$encoded&type=prices"
