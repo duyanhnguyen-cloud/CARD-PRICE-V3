@@ -1,0 +1,39 @@
+name: Discover Chrome Merlin Prizm Auto Patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install requests beautifulsoup4 websocket-client
+
+      - name: Discover Chrome / Merlin / Prizm auto & patch consoles
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python discover_cmp_auto_patch.py
+
+      - name: Save sets_cmp_auto_patch.txt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sets_cmp_auto_patch.txt
+          if git diff --cached --quiet; then
+            echo "Khong co console moi."
+            exit 0
+          fi
+          git commit -m "Update Chrome/Merlin/Prizm auto & patch consoles [skip ci]"
+          git pull --rebase origin main
+          git push origin main
