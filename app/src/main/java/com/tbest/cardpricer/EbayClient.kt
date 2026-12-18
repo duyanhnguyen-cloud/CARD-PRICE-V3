@@ -324,14 +324,32 @@ object EbayClient {
         val dataObj = root.optJSONObject("data") ?: return null
 
         val qClean = query.lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ").trim()
-        val wantBase = Regex("""\bbase\b""").containsMatchIn(qClean)
+        val nonHitRe = Regex("""\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b""")
+        val autoRe = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b""")
+        val patchRe = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""")
+        val hitQuery = qClean.replace(nonHitRe, " ")
+        val wantAuto = autoRe.containsMatchIn(hitQuery)
+        val wantPatch = patchRe.containsMatchIn(hitQuery)
+        val wantBase = Regex("""\bbase\b""").containsMatchIn(qClean) && !wantAuto && !wantPatch
         val qTokens = tokenizeForRepo(qClean)
+        val hitSynTokens = hashSetOf(
+            "auto", "autos", "autograph", "autographs", "autographed", "signed",
+            "signature", "signatures", "penmanship", "ink", "graph", "graphs",
+            "patch", "patches", "relic", "relics", "jersey", "jerseys",
+            "memorabilia", "swatch", "swatches", "material", "materials", "worn"
+        )
+        if (wantAuto || wantPatch) hitSynTokens.add("rpa")
+        val rawCore = qTokens - hitSynTokens
+        val coreQTokens = if (rawCore.isEmpty()) qTokens else rawCore
+        val specificTokens = qTokens - coreQTokens
         if (qTokens.isEmpty()) return null
 
         var bestKey: String? = null
         var bestExact = false
         var bestMatchedInKey = false
         var bestRealEbay = false
+        var bestTypeMatch = -1
+        var bestSpecificHits = -1
         var bestBaseMatch = -1
         var bestTitleHits = -1
         var bestExtra = Int.MAX_VALUE
@@ -351,12 +369,12 @@ object EbayClient {
             val soldArr = cardObj.optJSONArray("last_sold") ?: continue
             if (soldArr.length() == 0) continue
 
-            val matchedInKey = kTokens.containsAll(qTokens)
+            val matchedInKey = kTokens.containsAll(coreQTokens)
             val titleHits = if (matchedInKey) {
                 0
             } else {
-                if (kTokens.none { it in qTokens }) continue
-                val missingTokens = qTokens - kTokens
+                if (kTokens.none { it in coreQTokens }) continue
+                val missingTokens = coreQTokens - kTokens
                 val hits = (0 until soldArr.length()).count { idx ->
                     val tLower = soldArr.optJSONObject(idx)?.optString("title", "")?.lowercase(Locale.ROOT) ?: ""
                     tLower.isNotEmpty() && tokenizeForRepo(tLower).containsAll(missingTokens)
@@ -374,6 +392,42 @@ object EbayClient {
             val baseMatch = if (wantBase) {
                 if (cType == "base" || cardObj.optBoolean("is_base", false)) 1 else 0
             } else 0
+            val sampleText = kLower + " " + (soldArr.optJSONObject(0)?.optString("title", "")?.lowercase(Locale.ROOT) ?: "")
+            val hitText = sampleText.replace(nonHitRe, " ")
+            val textAuto = autoRe.containsMatchIn(hitText)
+            val textPatch = patchRe.containsMatchIn(hitText)
+            val effAuto = when (cType) {
+                "auto" -> true
+                "patch" -> false
+                "auto_relic" -> if (textAuto || textPatch) textAuto else true
+                else -> textAuto
+            }
+            val effPatch = when (cType) {
+                "patch" -> true
+                "auto" -> false
+                "auto_relic" -> if (textAuto || textPatch) textPatch else true
+                else -> textPatch
+            }
+            val typeMatch = when {
+                wantAuto && wantPatch -> if (effAuto && effPatch) 2 else -1
+                wantAuto -> if (effAuto && !effPatch) 2 else if (effAuto) 1 else -1
+                wantPatch -> if (effPatch && !effAuto) 2 else if (effPatch) 1 else -1
+                else -> 0
+            }
+            if (typeMatch < 0) continue
+            val specificHits = if (specificTokens.isEmpty()) 0 else {
+                val inKey = specificTokens.count { it in kTokens }
+                var inTitle = 0
+                if (inKey < specificTokens.size) {
+                    for (idx in 0 until soldArr.length()) {
+                        val tLow = soldArr.optJSONObject(idx)?.optString("title", "")?.lowercase(Locale.ROOT) ?: ""
+                        val tTokens = tokenizeForRepo(tLow)
+                        val cnt = specificTokens.count { it in tTokens }
+                        if (cnt > inTitle) inTitle = cnt
+                    }
+                }
+                maxOf(inKey, inTitle)
+            }
             val extra = (kTokens - qTokens).size
             val soldCount = soldArr.length()
 
@@ -381,6 +435,8 @@ object EbayClient {
                 bestKey == null -> true
                 isExact != bestExact -> isExact
                 matchedInKey != bestMatchedInKey -> matchedInKey
+                typeMatch != bestTypeMatch -> typeMatch > bestTypeMatch
+                specificHits != bestSpecificHits -> specificHits > bestSpecificHits
                 baseMatch != bestBaseMatch -> baseMatch > bestBaseMatch
                 hasRealEbay != bestRealEbay -> hasRealEbay
                 titleHits != bestTitleHits -> titleHits > bestTitleHits
@@ -392,6 +448,8 @@ object EbayClient {
                 bestExact = isExact
                 bestMatchedInKey = matchedInKey
                 bestRealEbay = hasRealEbay
+                bestTypeMatch = typeMatch
+                bestSpecificHits = specificHits
                 bestBaseMatch = baseMatch
                 bestTitleHits = titleHits
                 bestExtra = extra

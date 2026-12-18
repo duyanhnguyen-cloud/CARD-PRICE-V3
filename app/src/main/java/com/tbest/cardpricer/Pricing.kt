@@ -144,15 +144,26 @@ object QueryBuilder {
         }
 
         // 2. Giữ tên riêng/cầu thủ Latinh (tối đa 3 từ để không cắt mất họ kép như "virgil van dijk")
+        val hitCleaned = lower.replace(
+            Regex("""\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b"""),
+            " "
+        )
+        val autoHit = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val patchHit = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val hitParts = LinkedHashSet<String>()
+        if (autoHit != null) hitParts.addAll(autoHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })
+        if (patchHit != null) hitParts.addAll(patchHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })
+
         val personWords = LinkedHashSet<String>()
         Regex("""\b[a-zA-Z]{2,}\b""").findAll(lower).forEach { m ->
             val w = m.value
             val isValidLen = w.length >= 3 || w in shortNameParticles
-            if (isValidLen && w !in noiseWords && w !in brandWords && w !in subSetWords) {
+            if (isValidLen && w !in noiseWords && w !in brandWords && w !in subSetWords && w !in hitParts) {
                 personWords.add(w)
             }
         }
         personWords.take(3).forEach { tokens.add(it) }
+        hitParts.forEach { tokens.add(it) }
 
         return tokens.joinToString(" ").trim()
     }
