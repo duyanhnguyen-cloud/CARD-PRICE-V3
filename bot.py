@@ -46,56 +46,10 @@ LOT_RE = re.compile(
     r"|\(\s*x\d+\s*\)|\bx[2-9]\b|\bx\d{2,}\b",
     re.IGNORECASE,
 )
-AUTO_RE = re.compile(
-    r
-"
-\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|
-"
-    r
-"
-cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|
-"
-    r
-"
-international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b
-"
-,
-    re.IGNORECASE,
-)
-PATCH_RE = re.compile(
-    r
-"
-\b(?:relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|
-"
-    r
-"
-game[- ]?used|match[- ]?worn|player[- ]?worn|materials?|rpa(?!\s*[-]?\s*\d))\b
-"
-,
-    re.IGNORECASE,
-)
 AUTO_RELIC_RE = re.compile(
-    r
-"
-\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|
-"
-    r
-"
-relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|
-"
-    r
-"
-cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|
-"
-    r
-"
-international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d)|
-"
-    r
-"
-game[- ]?used|match[- ]?worn|player[- ]?worn|materials?)\b
-"
-,
+    r"\b(?:auto|autograph|autographed|signed|signature|relic|patch|jersey|"
+    r"memorabilia|swatch|cut\s+signature|dual\s+auto|triple\s+auto|rpa(?!\s*[-]?\s*\d)|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|material)\b",
     re.IGNORECASE,
 )
 INSERT_RE = re.compile(
@@ -137,7 +91,7 @@ VALID_SERIAL_DENOMS = {
     999, 1000,
 }
 
-NON_BASE_TYPES = ("insert", "parallel", "numbered", "auto", "patch", "auto_relic")
+NON_BASE_TYPES = ("insert", "parallel", "numbered", "auto_relic")
 
 SET_STOPWORDS = {
     "panini", "topps", "prizm", "chrome", "select", "mosaic", "donruss",
@@ -341,37 +295,8 @@ def classify_card_type(title: str, set_name: str = "", is_scp_title: bool = Fals
         return "graded"
     if LOT_RE.search(check):
         return "lot"
-    hit_check = re.sub(
-        r
-"
-\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b
-"
-,
-        
-"
- 
-"
-,
-        check,
-        flags=re.IGNORECASE,
-    )
-    has_auto = bool(AUTO_RE.search(hit_check))
-    has_patch = bool(PATCH_RE.search(hit_check))
-    if has_auto and has_patch:
-        return 
-"
-auto_relic
-"
-    if has_auto:
-        return 
-"
-auto
-"
-    if has_patch:
-        return 
-"
-patch
-"
+    if AUTO_RELIC_RE.search(check):
+        return "auto_relic"
     if is_numbered(check):
         return "numbered"
     if INSERT_RE.search(check):
