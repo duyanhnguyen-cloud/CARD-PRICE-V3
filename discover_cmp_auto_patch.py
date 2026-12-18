@@ -42,7 +42,7 @@ BRAND_RE = re.compile(r"\b(chrome|merlin|prizm)\b", re.I)
 AUTO_PATCH_RE = re.compile(
     r"\b(auto|autos|autograph|autographs|autographed|signed|signature|signatures|"
     r"penmanship|ink|relic|relics|patch|patches|jersey|jerseys|memorabilia|"
-    r"material|materials|swatch|swatches|worn|marks|scribes|script|scripts|strokes)\b",
+    r"material|materials|swatch|swatches|worn|marks|scribes|script|scripts|strokes|global\s+graphs?)\b",
     re.I,
 )
 SKIP_RE = re.compile(
