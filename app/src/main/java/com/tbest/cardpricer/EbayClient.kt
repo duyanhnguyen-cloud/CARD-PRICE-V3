@@ -31,7 +31,10 @@ data class FetchResult(
 object EbayClient {
 
     private const val BOT_JSON_URL =
-        "[https://raw.githubusercontent.com/duyanhnguyen-cloud/card-pricer/main/latest_prices.json](https://raw.githubusercontent.com/duyanhnguyen-cloud/card-pricer/main/latest_prices.json)"
+        "https://raw.githubusercontent.com/duyanhnguyen-cloud/CARD-PRICE-V3/main/latest_prices.json"
+
+    @Volatile private var cachedBotJson: String? = null
+    @Volatile private var cachedBotTimeMs: Long = 0L
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -86,7 +89,7 @@ object EbayClient {
                 )
                 .build()
             val req = Request.Builder()
-                .url("[https://tmpfiles.org/api/v1/upload](https://tmpfiles.org/api/v1/upload)")
+                .url("https://tmpfiles.org/api/v1/upload")
                 .post(body)
                 .header("User-Agent", UA)
                 .build()
@@ -111,11 +114,11 @@ object EbayClient {
                 )
                 .build()
             val req2 = Request.Builder()
-                .url("[https://uguu.se/upload](https://uguu.se/upload)")
+                .url("https://uguu.se/upload")
                 .post(body2)
                 .header("User-Agent", UA)
-                .header("Origin", "[https://uguu.se](https://uguu.se)")
-                .header("Referer", "[https://uguu.se/](https://uguu.se/)")
+                .header("Origin", "https://uguu.se")
+                .header("Referer", "https://uguu.se/")
                 .build()
             val respStr2 = http.newCall(req2).execute().use { resp ->
                 if (resp.isSuccessful) resp.body?.string() ?: "" else ""
@@ -134,7 +137,7 @@ object EbayClient {
             )
             .build()
         val req3 = Request.Builder()
-            .url("[https://0x0.st](https://0x0.st)")
+            .url("https://0x0.st")
             .post(body3)
             .header("User-Agent", "CardPricer/1.0")
             .build()
@@ -153,8 +156,8 @@ object EbayClient {
         val priceRegex = Regex("""\$\s?([0-9][0-9,]*\.?[0-9]*)""")
 
         val endpoints = listOf(
-            "[https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&q=imgurl:$encodedUrl](https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&q=imgurl:$encodedUrl)",
-            "[https://yandex.com/images/search?rpt=imageview&url=$encodedUrl](https://yandex.com/images/search?rpt=imageview&url=$encodedUrl)"
+            "https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIHMP&q=imgurl:$encodedUrl",
+            "https://yandex.com/images/search?rpt=imageview&url=$encodedUrl"
         )
 
         for (endpoint in endpoints) {
@@ -214,13 +217,20 @@ object EbayClient {
         limit: Int = 10,
         onResult: (Result<FetchResult>) -> Unit
     ) {
-        val primaryQuery = QueryBuilder.normalizeQuery(rawQuery).ifEmpty {
-            rawQuery.replace(Regex("""[^a-zA-Z0-9\s]"""), " ").replace(Regex("""\s+"""), " ").trim().lowercase(Locale.ROOT)
-        }
+        val cleanRaw = QueryBuilder.cleanRaw(rawQuery)
+        val normQuery = QueryBuilder.normalizeQuery(rawQuery)
+        val primaryQuery = cleanRaw.ifEmpty { normQuery }
+        val rawYears = Regex("""\b(20\d{2})\b""").findAll(cleanRaw).map { it.value }.toSet()
+        val rawCardNums = Regex("""#\s*([a-z0-9]+)""").findAll(cleanRaw).map { it.groupValues[1] }.toSet()
+
+        val botCandidates = LinkedHashSet<String>()
+        if (cleanRaw.isNotEmpty()) botCandidates.add(cleanRaw)
+        if (normQuery.isNotEmpty()) botCandidates.add(normQuery)
 
         val queryCandidates = LinkedHashSet<String>()
-        queryCandidates.add(primaryQuery)
-        val parts = primaryQuery.split(" ").filter { it.length >= 3 }
+        if (normQuery.isNotEmpty()) queryCandidates.add(normQuery)
+        if (cleanRaw.isNotEmpty()) queryCandidates.add(cleanRaw)
+        val parts = normQuery.split(" ").filter { it.length >= 2 }
         if (parts.size >= 2) {
             queryCandidates.add("${parts[parts.size - 2]} ${parts.last()}")
         }
@@ -228,8 +238,8 @@ object EbayClient {
         val mainHandler = Handler(Looper.getMainLooper())
         Thread {
             // Bước 1: Kiểm tra kho dữ liệu từ Bot GitHub hàng giờ
-            for (q in queryCandidates) {
-                val botResult = try { fetchFromBotRepository(q, limit) } catch (_: Exception) { null }
+            for (q in botCandidates) {
+                val botResult = try { fetchFromBotRepository(q, limit, rawYears, rawCardNums) } catch (_: Exception) { null }
                 if (botResult != null && botResult.sales.isNotEmpty()) {
                     mainHandler.post { onResult(Result.success(botResult)) }
                     return@Thread
@@ -238,7 +248,7 @@ object EbayClient {
 
             // Bước 2: Nguồn mở SportsCardsPro (Dữ liệu eBay Sold thực tế cho thẻ bóng đá & thể thao)
             for (q in queryCandidates) {
-                val scpSales = try { fetchDetailedSoldFromPriceCharting("[www.sportscardspro.com](https://www.sportscardspro.com)", q, limit) } catch (_: Exception) { emptyList() }
+                val scpSales = try { fetchDetailedSoldFromPriceCharting("www.sportscardspro.com", q, limit) } catch (_: Exception) { emptyList() }
                 if (scpSales.isNotEmpty()) {
                     mainHandler.post {
                         onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro: $q)")))
@@ -249,7 +259,7 @@ object EbayClient {
 
             // Bước 3: Nguồn mở PriceCharting (Pokémon, Yu-Gi-Oh!, TCG & thể thao)
             for (q in queryCandidates) {
-                val pcSales = try { fetchDetailedSoldFromPriceCharting("[www.pricecharting.com](https://www.pricecharting.com)", q, limit) } catch (_: Exception) { emptyList() }
+                val pcSales = try { fetchDetailedSoldFromPriceCharting("www.pricecharting.com", q, limit) } catch (_: Exception) { emptyList() }
                 if (pcSales.isNotEmpty()) {
                     mainHandler.post {
                         onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting: $q)")))
@@ -266,16 +276,46 @@ object EbayClient {
         }.start()
     }
 
-    private fun fetchFromBotRepository(query: String, limit: Int): FetchResult? {
-        val nocacheUrl = "$BOT_JSON_URL?t=${System.currentTimeMillis() / 60000}"
-        val req = Request.Builder()
-            .url(nocacheUrl)
-            .header("User-Agent", UA)
-            .build()
+    private val repoNoiseWords = setOf(
+        "prices", "price", "for", "of", "the", "and", "with", "from", "checklist",
+        "soccer", "football", "card", "cards", "trading", "game",
+        "uefa", "fifa", "club", "competitions", "edition", "series", "base"
+    )
 
-        val jsonStr = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return null
-            resp.body?.string() ?: ""
+    private fun tokenizeForRepo(text: String): Set<String> {
+        val cleaned = text.lowercase(Locale.ROOT)
+            .replace(Regex("""\b(20\d{2})\s*[-/]\s*\d{2}\b"""), "$1")
+        return Regex("""[a-z0-9]+""").findAll(cleaned)
+            .map { it.value }
+            .filter { (it.length >= 2 || it.all { c -> c.isDigit() }) && it !in repoNoiseWords }
+            .toSet()
+    }
+
+    private fun fetchFromBotRepository(
+        query: String,
+        limit: Int,
+        requiredYears: Set<String> = emptySet(),
+        requiredNums: Set<String> = emptySet()
+    ): FetchResult? {
+        val now = System.currentTimeMillis()
+        val cached = cachedBotJson
+        val jsonStr = if (cached != null && now - cachedBotTimeMs < 60_000L) {
+            cached
+        } else {
+            val nocacheUrl = "$BOT_JSON_URL?t=${now / 60000}"
+            val req = Request.Builder()
+                .url(nocacheUrl)
+                .header("User-Agent", UA)
+                .build()
+            val body = http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                resp.body?.string() ?: ""
+            }
+            if (body.isNotBlank()) {
+                cachedBotJson = body
+                cachedBotTimeMs = now
+            }
+            body
         }
         if (jsonStr.isBlank()) return null
 
@@ -283,35 +323,60 @@ object EbayClient {
         val updatedAt = root.optString("updated_at", "")
         val dataObj = root.optJSONObject("data") ?: return null
 
-        val qLower = query.lowercase(Locale.ROOT).trim()
-        val qTokens = qLower.split(" ").filter { it.length >= 2 }.toSet()
+        val qClean = query.lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ").trim()
+        val wantBase = Regex("""\bbase\b""").containsMatchIn(qClean)
+        val qTokens = tokenizeForRepo(qClean)
         if (qTokens.isEmpty()) return null
 
         var bestKey: String? = null
-        var bestScore = 0.0
+        var bestExact = false
+        var bestRealEbay = false
+        var bestBaseMatch = -1
+        var bestExtra = Int.MAX_VALUE
+        var bestSoldCount = -1
 
         val keys = dataObj.keys()
         while (keys.hasNext()) {
             val k = keys.next()
             val kLower = k.lowercase(Locale.ROOT).trim()
+            val kTokens = tokenizeForRepo(kLower)
+            if (kTokens.isEmpty()) continue
 
-            if (kLower == qLower) {
-                bestKey = k
-                bestScore = 1.0
-                break
+            if (requiredYears.isNotEmpty() && !kTokens.containsAll(requiredYears)) continue
+            if (requiredNums.isNotEmpty() && !kTokens.containsAll(requiredNums)) continue
+            if (!kTokens.containsAll(qTokens)) continue
+
+            val cardObj = dataObj.optJSONObject(k) ?: continue
+            val soldArr = cardObj.optJSONArray("last_sold") ?: continue
+            if (soldArr.length() == 0) continue
+
+            val isExact = kLower == qClean
+            val hasRealEbay = (0 until soldArr.length()).any { idx ->
+                val sd = soldArr.optJSONObject(idx)?.optString("sold_date", "")?.lowercase(Locale.ROOT) ?: ""
+                !sd.contains("giá thị trường")
             }
+            val cType = cardObj.optString("card_type", "").lowercase(Locale.ROOT)
+            val baseMatch = if (wantBase) {
+                if (cType == "base" || cardObj.optBoolean("is_base", false)) 1 else 0
+            } else 0
+            val extra = (kTokens - qTokens).size
+            val soldCount = soldArr.length()
 
-            val kTokens = kLower.split(" ").filter { it.length >= 2 }.toSet()
-            val union = qTokens.union(kTokens).size
-            val common = qTokens.intersect(kTokens).size
-            val jaccard = if (union > 0) common.toDouble() / union else 0.0
-
-            val qLast = qTokens.last()
-            val kHasPlayer = kTokens.contains(qLast)
-
-            if (kHasPlayer && jaccard >= 0.75 && jaccard > bestScore) {
-                bestScore = jaccard
+            val isBetter = when {
+                bestKey == null -> true
+                isExact != bestExact -> isExact
+                baseMatch != bestBaseMatch -> baseMatch > bestBaseMatch
+                hasRealEbay != bestRealEbay -> hasRealEbay
+                extra != bestExtra -> extra < bestExtra
+                else -> soldCount > bestSoldCount
+            }
+            if (isBetter) {
                 bestKey = k
+                bestExact = isExact
+                bestRealEbay = hasRealEbay
+                bestBaseMatch = baseMatch
+                bestExtra = extra
+                bestSoldCount = soldCount
             }
         }
 
