@@ -41,17 +41,19 @@ data class VisionCardResult(
 
 object VisionClient {
 
-    // Dán URL Cloudflare Worker của bạn vào đây (không chứa GEMINI_API_KEY)
-    const val WORKER_URL = "https://card-vision-worker.duyanh-nguyen.workers.dev"
+    // Dán URL Web app Google Apps Script (.../exec) vào đây (không chứa GEMINI_API_KEY)
+    const val WORKER_URL = "https://script.google.com/macros/s/AKfycbwWMVWd9EwIHO1Z3B-BlC7GuwNgVj7Ufy7hySqXmIHtfurqA_Aud3FQMGTJnibRcTw/exec"
 
-    // Để rỗng nếu không bật APP_TOKEN trên Worker
+    // Để rỗng vì Apps Script không dùng APP_TOKEN
     private const val APP_TOKEN = ""
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
     private val http = OkHttpClient.Builder()
+        .followRedirects(true)
+        .followSslRedirects(true)
         .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
@@ -81,12 +83,12 @@ object VisionClient {
         val mainHandler = Handler(Looper.getMainLooper())
         val url = WORKER_URL.trim().trimEnd('/')
 
-        if (url.contains("DAN-LINK-WORKER") || !url.startsWith("https://")) {
+        if (url.contains("DAN-LINK-") || !url.startsWith("https://")) {
             mainHandler.post {
                 onResult(
                     Result.failure(
                         IllegalStateException(
-                            "Chưa điền WORKER_URL trong VisionClient.kt. Hãy tạo Cloudflare Worker và dán link https://...workers.dev vào."
+                            "Chưa điền WORKER_URL trong VisionClient.kt. Hãy dán đúng link Google Apps Script kết thúc bằng /exec."
                         )
                     )
                 )
@@ -119,13 +121,20 @@ object VisionClient {
                             ""
                         }
                         throw RuntimeException(
-                            serverErr.ifBlank { "Worker trả về HTTP ${resp.code}" }
+                            serverErr.ifBlank { "Backend trả về HTTP ${resp.code}" }
                         )
                     }
                     body
                 }
 
-                val root = JSONObject(respText)
+                val trimmed = respText.trim()
+                if (!trimmed.startsWith("{")) {
+                    throw RuntimeException(
+                        "Backend trả về HTML thay vì JSON. Kiểm tra lại quyền 'Bất kỳ ai' và link kết thúc bằng /exec."
+                    )
+                }
+
+                val root = JSONObject(trimmed)
                 if (!root.optBoolean("ok", false)) {
                     throw RuntimeException(root.optString("error", "Không nhận diện được ảnh."))
                 }
