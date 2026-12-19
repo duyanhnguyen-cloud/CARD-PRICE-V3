@@ -507,13 +507,18 @@ object SmartSearch {
             .replace(Regex("\\b\\d{2}/\\d{2}\\b"), " ")
             .replace(Regex("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b"), " ")
         if (raw.contains("unnumbered", true)) return false
-        return raw.contains("numbered", true) ||
+        val hasSerial = raw.contains("numbered", true) ||
             raw.contains("serial", true) ||
             raw.contains("#/", true) ||
             Regex(
                 "(?<!\\d)(?:#?\\d{0,3}\\s*/\\s*(?:1|2|3|4|5|7|8|10|12|15|20|25|30|35|40|45|49|50|60|65|75|80|85|88|99|100|125|149|150|175|199|249|250|299|350|399|499)|1\\s+of\\s+1|one\\s+of\\s+one)\\b",
                 RegexOption.IGNORE_CASE
             ).containsMatchIn(raw)
+        if (hasSerial) return true
+        return Regex(
+            "\\[(?:[^\\]]*(?:gold|orange|red|purple|blue|green|aqua|black|pink|magenta|yellow|neon|rose gold|tie[- ]?dye|camo|mojo|wave|speckle|shimmer|atomic|cracked ice|snakeskin|lava|sapphire|geometric|superfractor|foilfractor|printing plate|disco|scope|hyper|pulsar|velocity|choice|dragon|peacock|tiger|zebra)[^\\]]*)\\]",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(raw)
     }
 
     fun search(
