@@ -698,13 +698,13 @@ class MainActivity : ComponentActivity() {
             }
             if (rarityEst != null) {
                 val sign = if (rarityEst.pctChange >= 0) "+" else ""
-                val baseLabel = if (rarityEst.baseAssumed) "bản thường (~/"+d+"rarityEst.baseRun)" else "bản /"+d+"rarityEst.baseRun"
-                append("Giá bán gợi ý (/"+d+"rarityEst.targetRun): "+d+"{Pricing.vnd(suggested)}\\n")
-                append("Đề xuất độ hiếm /"+d+"rarityEst.targetRun: ~"+d+"{Pricing.usd(rarityEst.estimatedUsd)} ("+d+"sign"+d+"{rarityEst.pctChange}% so với "+d+"baseLabel gốc "+d+"{Pricing.usd(stats.median)})\\n\\n")
+                val baseLabel = if (rarityEst.baseAssumed) "bản thường (~/${rarityEst.baseRun})" else "bản /${rarityEst.baseRun}"
+                append("Giá bán gợi ý (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\\n")
+                append("Đề xuất độ hiếm /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so với $baseLabel gốc ${Pricing.usd(stats.median)})\\n\\n")
             } else {
-                append("Giá bán gợi ý: "+d+"{Pricing.vnd(suggested)}\\n\\n")
+                append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\\n\\n")
             }
-            append("Giá trung bình: "+d+"{Pricing.usd(stats.mean)} (≈ "+d+"{Pricing.vnd(stats.mean * rate)})")
+            append("Giá trung bình: ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})")
         }
         val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý")
         if (suggestedLineStart >= 0) {
