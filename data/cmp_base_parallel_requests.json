@@ -15844,6 +15844,22 @@
     {
       "query": "Darwin Nunez Topps Finest UEFA Auto",
       "type": "auto"
+    },
+    {
+      "query": "Marash Kumbulla Select Serie A Match Worn Patch",
+      "type": "patch"
+    },
+    {
+      "query": "Marash Kumbulla Chronicles Gold Standard Patch /99",
+      "type": "patch"
+    },
+    {
+      "query": "Marash Kumbulla Immaculate Premium Swatch Autographs",
+      "type": "patch"
+    },
+    {
+      "query": "Marash Kumbulla Patch Auto",
+      "type": "auto"
     }
   ],
   "types": [
