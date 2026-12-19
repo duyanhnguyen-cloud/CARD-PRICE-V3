@@ -1057,7 +1057,7 @@ class MainActivity : ComponentActivity() {
         val metaText = buildString {
             if (rowRarityEst != null) {
                 val fromLbl = if (rowRarityEst.baseAssumed) "báº£n thÆ°á»ng" else "/${rowRarityEst.baseRun}"
-                append("Gá»£i Ã½ /${rowRarityEst.targetRun} tá»« $fromLbl (${Pricing.usd(c.priceUsd)})")
+                append("Gợi ý /${rowRarityEst.targetRun} từ $fromLbl (${Pricing.usd(c.priceUsd)})")
                 append(" â€¢ â‰ˆ ")
                 append(Pricing.vnd(displayRowUsd * rate))
             } else {
