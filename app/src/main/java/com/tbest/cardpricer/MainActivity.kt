@@ -530,8 +530,8 @@ class MainActivity : ComponentActivity() {
                     })
                     val meta = buildString {
                         append("Độ tin cậy: $confLabel")
-                        if (card.subset.isNotEmpty()) append(" • Subset: ${card.subset}")
-                        if (card.cardNumber.isNotEmpty()) append(" • Mã: ${card.cardNumber}")
+                        if (card.subset.isNotEmpty()) append(" â€¢ ")
+                        if (card.cardNumber.isNotEmpty()) append(" â€¢ ")
                     }
                     cardItem.addView(TextView(this).apply {
                         text = meta
@@ -700,7 +700,7 @@ class MainActivity : ComponentActivity() {
                 val sign = if (rarityEst.pctChange >= 0) "+" else ""
                 val baseLabel = if (rarityEst.baseAssumed) "báº£n thÆ°á»ng (~/${rarityEst.baseRun})" else "báº£n /${rarityEst.baseRun}"
                 append("GiÃ¡ bÃ¡n gá»£i Ã½ (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\n")
-                append("âš¡ Äá» xuáº¥t Ä‘á»™ hiáº¿m /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so vá»›i $baseLabel gá»‘c ${Pricing.usd(stats.median)})\n\n")
+                append("Äá» xuáº¥t Ä‘á»™ hiáº¿m /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so vá»›i $baseLabel gá»‘c ${Pricing.usd(stats.median)})\n\n")
             } else {
                 append("GiÃ¡ bÃ¡n gá»£i Ã½: ${Pricing.vnd(suggested)}\n\n")
             }
