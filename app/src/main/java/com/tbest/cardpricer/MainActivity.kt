@@ -196,8 +196,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setLoading(show: Boolean) {
+        if (::progress.isInitialized) {
+            progress.visibility = View.GONE
+        }
+        if (!::loadingBox.isInitialized) return
         if (show) {
-            setLoading(false)
             loadingBox.visibility = View.VISIBLE
             if (::loadingLogo.isInitialized && loadingLogo.drawable != null) {
                 loadingLogo.clearAnimation()
@@ -215,7 +218,6 @@ class MainActivity : ComponentActivity() {
         } else {
             if (::loadingLogo.isInitialized) loadingLogo.clearAnimation()
             loadingBox.visibility = View.GONE
-            setLoading(false)
         }
     }
     private fun buildUi(): View {
