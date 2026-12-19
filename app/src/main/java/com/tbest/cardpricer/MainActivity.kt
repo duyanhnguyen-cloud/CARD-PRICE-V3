@@ -694,22 +694,22 @@ class MainActivity : ComponentActivity() {
 
         val resultSummary = buildString {
             if (fetchRes.didYouMean) {
-                append("ChÆ°a khá»›p hoÃ n toÃ n. Gá»£i Ã½ gáº§n nháº¥t:\n")
+                append("Chưa khớp hoàn toàn. Gợi ý gần nhất:\n")
             }
             if (rarityEst != null) {
                 val sign = if (rarityEst.pctChange >= 0) "+" else ""
-                val baseLabel = if (rarityEst.baseAssumed) "báº£n thÆ°á»ng (~/${rarityEst.baseRun})" else "báº£n /${rarityEst.baseRun}"
-                append("GiÃ¡ bÃ¡n gá»£i Ã½ (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\n")
-                append("Äá» xuáº¥t Ä‘á»™ hiáº¿m /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so vá»›i $baseLabel gá»‘c ${Pricing.usd(stats.median)})\n\n")
+                val baseLabel = if (rarityEst.baseAssumed) "bản thường (~/\${rarityEst.baseRun})" else "bản /\${rarityEst.baseRun}"
+                append("Giá bán gợi ý (/\${rarityEst.targetRun}): \${Pricing.vnd(suggested)}\n")
+                append("Đề xuất độ hiếm /\${rarityEst.targetRun}: ~\${Pricing.usd(rarityEst.estimatedUsd)} (\$sign\${rarityEst.pctChange}% so với \$baseLabel gốc \${Pricing.usd(stats.median)})\n\n")
             } else {
-                append("GiÃ¡ bÃ¡n gá»£i Ã½: ${Pricing.vnd(suggested)}\n\n")
+                append("Giá bán gợi ý: \${Pricing.vnd(suggested)}\n\n")
             }
-            append("Trung vá»‹ sold gá»‘c: ${Pricing.usd(stats.median)} (â‰ˆ ${Pricing.vnd(stats.median * rate)})\n")
-            append("Trung bÃ¬nh sold gá»‘c: ${Pricing.usd(stats.mean)} (â‰ˆ ${Pricing.vnd(stats.mean * rate)})\n")
-            append("Khoáº£ng giÃ¡: ${Pricing.usd(stats.low)} â€“ ${Pricing.usd(stats.high)}\n")
-            append("Nguá»“n: ${fetchRes.sourceName} (${stats.used}/${stats.total} máº«u)")
+            append("Trung vị sold gốc: \${Pricing.usd(stats.median)} (≈ \${Pricing.vnd(stats.median * rate)})\n")
+            append("Trung bình sold gốc: \${Pricing.usd(stats.mean)} (≈ \${Pricing.vnd(stats.mean * rate)})\n")
+            append("Khoảng giá: \${Pricing.usd(stats.low)} - \${Pricing.usd(stats.high)}\n")
+            append("Nguồn: \${fetchRes.sourceName} (\${stats.used}/\${stats.total} mẫu)")
         }
-        val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý:")
+        val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý")
         if (suggestedLineStart >= 0) {
             val suggestedLineEnd = resultSummary.indexOf('\n', suggestedLineStart).let {
                 if (it < 0) resultSummary.length else it
