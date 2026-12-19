@@ -675,18 +675,39 @@ class MainActivity : ComponentActivity() {
         }
         copyPriceBtn.visibility = View.VISIBLE
 
-        val suggested = Pricing.suggestedVnd(stats.median, rate, margin)
+        val detectedSoldRun = fetchRes.matchedCardPrintRun
+            ?: sales.mapNotNull { SmartSearch.extractPrintRunFromText(it.title) }
+                .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        val targetRun = fetchRes.targetPrintRun
+            ?: SmartSearch.extractPrintRunFromText(queryInput.text.toString())
+        val rarityEst = SmartSearch.estimatePriceForPrintRun(
+            basePriceUsd = stats.median,
+            targetRun = targetRun,
+            soldRun = detectedSoldRun,
+            index = EbayClient.currentIndex(),
+            isSerialCard = fetchRes.matchedIsSerial || detectedSoldRun != null
+        )
+
+        val effectiveMedianUsd = rarityEst?.estimatedUsd ?: stats.median
+        val suggested = Pricing.suggestedVnd(effectiveMedianUsd, rate, margin)
         lastSuggestedPriceText = Pricing.vnd(suggested)
 
         val resultSummary = buildString {
             if (fetchRes.didYouMean) {
-                append("Chưa khớp hoàn toàn. Gợi ý gần nhất:\n")
+                append("ChÆ°a khá»›p hoÃ n toÃ n. Gá»£i Ã½ gáº§n nháº¥t:\n")
             }
-            append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\n\n")
-            append("Trung vị: ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})\n")
-            append("Trung bình: ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})\n")
-            append("Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}\n")
-            append("Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu)")
+            if (rarityEst != null) {
+                val sign = if (rarityEst.pctChange >= 0) "+" else ""
+                val baseLabel = if (rarityEst.baseAssumed) "báº£n thÆ°á»ng (~/${rarityEst.baseRun})" else "báº£n /${rarityEst.baseRun}"
+                append("GiÃ¡ bÃ¡n gá»£i Ã½ (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\n")
+                append("âš¡ Äá» xuáº¥t Ä‘á»™ hiáº¿m /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so vá»›i $baseLabel gá»‘c ${Pricing.usd(stats.median)})\n\n")
+            } else {
+                append("GiÃ¡ bÃ¡n gá»£i Ã½: ${Pricing.vnd(suggested)}\n\n")
+            }
+            append("Trung vá»‹ sold gá»‘c: ${Pricing.usd(stats.median)} (â‰ˆ ${Pricing.vnd(stats.median * rate)})\n")
+            append("Trung bÃ¬nh sold gá»‘c: ${Pricing.usd(stats.mean)} (â‰ˆ ${Pricing.vnd(stats.mean * rate)})\n")
+            append("Khoáº£ng giÃ¡: ${Pricing.usd(stats.low)} â€“ ${Pricing.usd(stats.high)}\n")
+            append("Nguá»“n: ${fetchRes.sourceName} (${stats.used}/${stats.total} máº«u)")
         }
         val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý:")
         if (suggestedLineStart >= 0) {
@@ -967,7 +988,10 @@ class MainActivity : ComponentActivity() {
             setOnClickListener {
                 hideKeyboard()
                 smartSuggestBox.visibility = View.GONE
-                setQueryQuietly(c.key)
+                val typedRun = SmartSearch.extractPrintRunFromText(queryInput.text.toString())
+                val cardRun = SmartSearch.extractCardPrintRun(c)
+                val nextQuery = if (typedRun != null && typedRun != cardRun) "${c.key} /$typedRun" else c.key
+                setQueryQuietly(nextQuery)
                 search(fallbackQuery = null, exactKey = c.key)
             }
         }
@@ -984,11 +1008,26 @@ class MainActivity : ComponentActivity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
+        val typedRunForRow = SmartSearch.extractPrintRunFromText(queryInput.text.toString())
+        val cardRunForRow = SmartSearch.extractCardPrintRun(c)
+        val rowRarityEst = SmartSearch.estimatePriceForPrintRun(
+            basePriceUsd = c.priceUsd,
+            targetRun = typedRunForRow,
+            soldRun = cardRunForRow,
+            index = EbayClient.currentIndex(),
+            isSerialCard = c.cardType == "numbered" || cardRunForRow != null
+        )
+        val displayRowUsd = rowRarityEst?.estimatedUsd ?: c.priceUsd
         val priceView = TextView(this).apply {
-            text = Pricing.usd(c.priceUsd)
+            text = if (rowRarityEst != null) {
+                val sign = if (rowRarityEst.pctChange >= 0) "+" else ""
+                "~${Pricing.usd(rowRarityEst.estimatedUsd)} ($sign${rowRarityEst.pctChange}%)"
+            } else {
+                Pricing.usd(c.priceUsd)
+            }
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#386B45"))
+            setTextColor(Color.parseColor(if (rowRarityEst != null) "#B45309" else "#386B45"))
             setPadding(dp(8), 0, 0, 0)
         }
         topLine.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1016,11 +1055,18 @@ class MainActivity : ComponentActivity() {
         }
         val srcTag = if (c.hasRealEbay) "eBay" else "TT"
         val metaText = buildString {
-            if (c.setName.isNotEmpty()) append(c.setName)
-            if (isNotEmpty()) append(" • ")
-            append(srcTag)
-            append(" • ≈ ")
-            append(Pricing.vnd(c.priceUsd * rate))
+            if (rowRarityEst != null) {
+                val fromLbl = if (rowRarityEst.baseAssumed) "báº£n thÆ°á»ng" else "/${rowRarityEst.baseRun}"
+                append("Gá»£i Ã½ /${rowRarityEst.targetRun} tá»« $fromLbl (${Pricing.usd(c.priceUsd)})")
+                append(" â€¢ â‰ˆ ")
+                append(Pricing.vnd(displayRowUsd * rate))
+            } else {
+                if (c.setName.isNotEmpty()) append(c.setName)
+                if (isNotEmpty()) append(" â€¢ ")
+                append(srcTag)
+                append(" â€¢ â‰ˆ ")
+                append(Pricing.vnd(c.priceUsd * rate))
+            }
         }
         val metaView = TextView(this).apply {
             text = metaText

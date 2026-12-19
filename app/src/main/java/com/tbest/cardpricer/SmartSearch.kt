@@ -6,7 +6,10 @@ import java.util.Collections
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.ln
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 data class IndexedCard(
     val key: String,
@@ -44,13 +47,25 @@ data class SearchResponse(
     val elapsedMs: Long
 )
 
+data class RarityEstimate(
+    val targetRun: Int,
+    val baseRun: Int,
+    val baseAssumed: Boolean,
+    val multiplier: Double,
+    val pctChange: Int,
+    val estimatedUsd: Double,
+    val empiricalSamples: Int
+)
+
 class RepoIndex(
     val updatedAt: String,
     val cards: List<IndexedCard>,
     val byKey: Map<String, IndexedCard>,
     val tokenToDocs: Map<String, IntArray>,
     val vocab: Array<String>,
-    val vocabByLen: Map<Int, Array<String>>
+    val vocabByLen: Map<Int, Array<String>>,
+    val rarityExponent: Double = 0.42,
+    val rarityPairSamples: Int = 0
 ) {
     private val fuzzyCache: MutableMap<String, List<Pair<String, Float>>> =
         Collections.synchronizedMap(LinkedHashMap<String, List<Pair<String, Float>>>())
@@ -404,7 +419,8 @@ object SmartSearch {
         for ((len, list) in lenGroups) {
             vocabByLen[len] = list.toTypedArray()
         }
-        return RepoIndex(updatedAt, cards, byKey, tokenToDocs, vocab, vocabByLen)
+        val (empExp, empCnt) = calibrateRarityExponent(cards)
+        return RepoIndex(updatedAt, cards, byKey, tokenToDocs, vocab, vocabByLen, empExp, empCnt)
     }
 
     private fun damerauDist(a: String, b: String, maxDist: Int): Int {
@@ -500,6 +516,138 @@ object SmartSearch {
         }
     }
 
+    private val PRINT_RUN_SLASH_RE = Regex(
+        """(?<!\d)(?:#?\d{0,3}\s*/\s*|#\s*/\s*|/\s*)(1|2|3|4|5|6|7|8|9|10|11|12|15|16|17|18|20|22|23|24|25|27|29|30|32|35|36|39|40|45|49|50|55|60|65|70|75|79|80|85|88|90|99|100|125|149|150|175|199|225|249|250|275|299|349|350|399|499|599|799|999)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val ONE_OF_ONE_RE = Regex("""\b(?:1\s*/\s*1|1\s+of\s+1|one\s+of\s+one)\b""", RegexOption.IGNORE_CASE)
+
+    fun extractPrintRunFromText(raw: String): Int? {
+        if (raw.isBlank()) return null
+        val cleaned = raw
+            .replace(Regex("https?://[^\\s,)]+"), " ")
+            .replace(Regex("\\b(?:19|20)\\d{2}\\s*/\\s*\\d{2,4}\\b"), " ")
+            .replace(Regex("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b"), " ")
+        if (ONE_OF_ONE_RE.containsMatchIn(cleaned)) return 1
+        val runs = ArrayList<Int>()
+        PRINT_RUN_SLASH_RE.findAll(cleaned).forEach { m ->
+            val v = m.groupValues[1].toIntOrNull()
+            if (v != null && v in 1..999) runs.add(v)
+        }
+        return runs.minOrNull()
+    }
+
+    fun extractCardPrintRun(card: IndexedCard): Int? {
+        extractPrintRunFromText(card.displayTitle)?.let { return it }
+        extractPrintRunFromText(card.key)?.let { return it }
+        val saleRuns = card.sales.take(5).mapNotNull { extractPrintRunFromText(it.title) }
+        if (saleRuns.isNotEmpty()) {
+            return saleRuns.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        }
+        return null
+    }
+
+    fun extractSalePrintRun(sale: Sale, fallbackCard: IndexedCard? = null): Int? {
+        return extractPrintRunFromText(sale.title) ?: fallbackCard?.let { extractCardPrintRun(it) }
+    }
+
+    private fun stripPrintRunTokens(rawQuery: String, folded: String): Pair<Int?, Set<String>> {
+        val run = extractPrintRunFromText(rawQuery) ?: return (null to emptySet())
+        val skip = HashSet<String>()
+        PRINT_RUN_SLASH_RE.findAll(rawQuery).forEach { m ->
+            Regex("\\d+").findAll(m.value).forEach { d -> skip.add(d.value) }
+        }
+        if (ONE_OF_ONE_RE.containsMatchIn(rawQuery)) {
+            skip.add("1")
+            skip.add("one")
+        }
+        return (run to skip)
+    }
+
+    private fun calibrateRarityExponent(cards: List<IndexedCard>): Pair<Double, Int> {
+        val stopSet = setOf(
+            "1","2","3","4","5","7","8","10","12","15","16","17","20","25","30","35","40","45","49","50",
+            "60","65","75","80","85","88","99","100","125","149","150","175","199","249","250","299","350","399","499",
+            "gold","silver","bronze","orange","red","purple","blue","green","aqua","black","pink","magenta","yellow",
+            "neon","rose","tie","dye","camo","mojo","wave","speckle","shimmer","atomic","cracked","ice","snakeskin",
+            "lava","sapphire","geometric","superfractor","foilfractor","printing","plate","disco","scope","hyper",
+            "pulsar","velocity","choice","dragon","peacock","tiger","zebra","astro","refractor","prizm","parallel"
+        )
+        val groups = HashMap<String, ArrayList<Pair<Int, Double>>>()
+        for (c in cards) {
+            if (c.priceUsd <= 0.5) continue
+            val run = extractCardPrintRun(c) ?: continue
+            val sigTokens = c.keyTokenSet.filter { it !in stopSet && !it.all { ch -> ch.isDigit() } }.sorted().take(6)
+            if (sigTokens.size < 2) continue
+            val gKey = "${c.year}|${c.cardType}|${sigTokens.joinToString(" ")}"
+            groups.getOrPut(gKey) { ArrayList() }.add(run to c.priceUsd)
+        }
+        val slopes = ArrayList<Double>()
+        for (list in groups.values) {
+            if (list.size < 2) continue
+            for (i in 0 until list.size) {
+                for (j in i + 1 until list.size) {
+                    val (r1, p1) = list[i]
+                    val (r2, p2) = list[j]
+                    if (r1 == r2) continue
+                    val hiRun = maxOf(r1, r2)
+                    val loRun = minOf(r1, r2)
+                    val pAtHi = if (r1 > r2) p1 else p2
+                    val pAtLo = if (r1 < r2) p1 else p2
+                    if (hiRun.toDouble() / loRun.toDouble() < 1.4) continue
+                    if (pAtLo <= pAtHi * 1.03) continue
+                    val alpha = ln(pAtLo / pAtHi) / ln(hiRun.toDouble() / loRun.toDouble())
+                    if (alpha in 0.12..0.85) slopes.add(alpha)
+                }
+            }
+        }
+        if (slopes.isEmpty()) return 0.42 to 0
+        slopes.sort()
+        val median = slopes[slopes.size / 2]
+        // Pha tron giua du lieu that trong kho va moc chuan thi truong (0.42) de on dinh khi it mau
+        val weight = (slopes.size.toDouble() / 20.0).coerceAtMost(0.75)
+        val blended = (median * weight + 0.42 * (1.0 - weight)).coerceIn(0.32, 0.54)
+        return blended to slopes.size
+    }
+
+    fun estimatePriceForPrintRun(
+        basePriceUsd: Double,
+        targetRun: Int?,
+        soldRun: Int?,
+        index: RepoIndex? = null,
+        isSerialCard: Boolean = false
+    ): RarityEstimate? {
+        if (targetRun == null || targetRun <= 0 || basePriceUsd <= 0.0) return null
+        val assumedBase = soldRun == null || soldRun <= 0
+        val effectiveBaseRun = when {
+            !assumedBase -> soldRun!!
+            isSerialCard -> 99
+            else -> 250
+        }
+        if (effectiveBaseRun == targetRun) return null
+        val exp = index?.rarityExponent ?: 0.42
+        val samples = index?.rarityPairSamples ?: 0
+        val ratio = effectiveBaseRun.toDouble() / targetRun.toDouble()
+        // Giam chan nhe khi nhay qua xa (vi du tu /99 len 1/1) de gia khong bi ao
+        val rawMult = if (targetRun == 1 && effectiveBaseRun >= 50) {
+            (effectiveBaseRun.toDouble() / 5.0).pow(exp) * 2.15
+        } else {
+            ratio.pow(exp)
+        }
+        val mult = rawMult.coerceIn(0.18, 9.5)
+        val pct = ((mult - 1.0) * 100.0).roundToInt()
+        if (abs(pct) < 4) return null
+        return RarityEstimate(
+            targetRun = targetRun,
+            baseRun = effectiveBaseRun,
+            baseAssumed = assumedBase,
+            multiplier = mult,
+            pctChange = pct,
+            estimatedUsd = basePriceUsd * mult,
+            empiricalSamples = samples
+        )
+    }
+
     private fun isSerialNumbered(card: IndexedCard): Boolean {
         val raw = card.toString()
             .replace(Regex("https?://[^\\s,)]+"), " ")
@@ -561,8 +709,10 @@ object SmartSearch {
             .mapNotNull { it.toIntOrNull() }
             .toSet()
 
-        val coreTerms = allQTokens
-            .filter { it !in HIT_SYN_TOKENS && !(it == "rpa" && (wantAuto || wantPatch)) }
+        val (queryPrintRun, printRunDigitTokens) = stripPrintRunTokens(rawQuery, folded)
+        val filteredWithoutRun = allQTokens
+            .filter { it !in HIT_SYN_TOKENS && !(it == "rpa" && (wantAuto || wantPatch)) && it !in printRunDigitTokens }
+        val coreTerms = (if (filteredWithoutRun.isNotEmpty()) filteredWithoutRun else allQTokens.filter { it !in HIT_SYN_TOKENS })
             .take(12)
 
         if (coreTerms.isEmpty()) {
@@ -684,6 +834,11 @@ object SmartSearch {
                 score += if (yearOk) 40f else -25f
             }
             if (numHit) score += 60f
+            if (queryPrintRun != null) {
+                val cRun = extractCardPrintRun(card)
+                if (cRun == queryPrintRun) score += 95f
+                else if (cRun != null) score += 14f
+            }
 
             var keyExactHits = 0
             for (t in coreTerms) {

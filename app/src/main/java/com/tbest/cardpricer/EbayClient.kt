@@ -27,7 +27,12 @@ data class FetchResult(
     val isSoldData: Boolean,
     val sourceName: String,
     val suggestions: List<SearchHit> = emptyList(),
-    val didYouMean: Boolean = false
+    val didYouMean: Boolean = false,
+    val targetPrintRun: Int? = null,
+    val matchedCardPrintRun: Int? = null,
+    val matchedIsSerial: Boolean = false,
+    val rarityExponent: Double = 0.42,
+    val raritySamples: Int = 0
 )
 
 object EbayClient {
@@ -40,6 +45,7 @@ object EbayClient {
     @Volatile private var cachedIndex: RepoIndex? = null
     @Volatile private var cachedIndexTimeMs: Long = 0L
     private val indexLock = Any()
+    fun currentIndex(): RepoIndex? = cachedIndex
     private val suggestSeq = java.util.concurrent.atomic.AtomicInteger(0)
     private val suggestExec = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "smart-search").apply { isDaemon = true }
@@ -298,6 +304,7 @@ object EbayClient {
         allowDidYouMean: Boolean = true,
         onResult: (Result<FetchResult>) -> Unit
     ) {
+        val requestedRun = SmartSearch.extractPrintRunFromText(rawQuery)
         val cleanRaw = QueryBuilder.cleanRaw(rawQuery)
         val normQuery = QueryBuilder.normalizeQuery(rawQuery)
         val primaryQuery = cleanRaw.ifEmpty { normQuery }
@@ -325,7 +332,12 @@ object EbayClient {
                         isSoldData = true,
                         sourceName = "Kho th\u1ebb (${exactCard.key}$timeNote)",
                         suggestions = related,
-                        didYouMean = false
+                        didYouMean = false,
+                        targetPrintRun = requestedRun,
+                        matchedCardPrintRun = SmartSearch.extractCardPrintRun(exactCard),
+                        matchedIsSerial = exactCard.cardType == "numbered" || SmartSearch.extractCardPrintRun(exactCard) != null,
+                        rarityExponent = idx.rarityExponent,
+                        raritySamples = idx.rarityPairSamples
                     )
                     mainHandler.post { onResult(Result.success(res)) }
                     return@Thread
@@ -344,7 +356,12 @@ object EbayClient {
                         isSoldData = true,
                         sourceName = "Kho th\u1ebb (${top.card.key}$timeNote)",
                         suggestions = smartResp.hits.drop(1).take(5),
-                        didYouMean = false
+                        didYouMean = false,
+                        targetPrintRun = requestedRun,
+                        matchedCardPrintRun = SmartSearch.extractCardPrintRun(top.card),
+                        matchedIsSerial = top.card.cardType == "numbered" || SmartSearch.extractCardPrintRun(top.card) != null,
+                        rarityExponent = idx?.rarityExponent ?: 0.42,
+                        raritySamples = idx?.rarityPairSamples ?: 0
                     )
                     mainHandler.post { onResult(Result.success(res)) }
                     return@Thread
@@ -357,7 +374,7 @@ object EbayClient {
                     if (scpSales.isNotEmpty()) {
                         val rel = smartResp?.hits?.take(5) ?: emptyList()
                         mainHandler.post {
-                            onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro: $q)", suggestions = rel)))
+                            onResult(Result.success(FetchResult(scpSales, isSoldData = true, sourceName = "eBay Last Sold (SportsCardsPro: $q)", suggestions = rel, targetPrintRun = requestedRun, rarityExponent = idx?.rarityExponent ?: 0.42, raritySamples = idx?.rarityPairSamples ?: 0)))
                         }
                         return@Thread
                     }
@@ -368,7 +385,7 @@ object EbayClient {
                     if (pcSales.isNotEmpty()) {
                         val rel = smartResp?.hits?.take(5) ?: emptyList()
                         mainHandler.post {
-                            onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting: $q)", suggestions = rel)))
+                            onResult(Result.success(FetchResult(pcSales, isSoldData = true, sourceName = "eBay Last Sold (PriceCharting: $q)", suggestions = rel, targetPrintRun = requestedRun, rarityExponent = idx?.rarityExponent ?: 0.42, raritySamples = idx?.rarityPairSamples ?: 0)))
                         }
                         return@Thread
                     }
@@ -382,7 +399,12 @@ object EbayClient {
                     isSoldData = true,
                     sourceName = "G\u1ee3i \u00fd g\u1ea7n nh\u1ea5t (${top.card.key}$timeNote)",
                     suggestions = smartResp.hits.drop(1).take(6),
-                    didYouMean = true
+                    didYouMean = true,
+                    targetPrintRun = requestedRun,
+                    matchedCardPrintRun = SmartSearch.extractCardPrintRun(top.card),
+                    matchedIsSerial = top.card.cardType == "numbered" || SmartSearch.extractCardPrintRun(top.card) != null,
+                    rarityExponent = idx?.rarityExponent ?: 0.42,
+                    raritySamples = idx?.rarityPairSamples ?: 0
                 )
                 mainHandler.post { onResult(Result.success(res)) }
                 return@Thread
