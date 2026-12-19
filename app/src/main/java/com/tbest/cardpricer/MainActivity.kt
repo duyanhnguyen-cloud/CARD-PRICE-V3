@@ -788,7 +788,8 @@ class MainActivity : ComponentActivity() {
             "" to "Tất cả",
             "auto" to "Auto",
             "patch" to "Patch",
-            "base" to "Base"
+            "base" to "Base",
+            "numbered" to "Number"
         )
         filterChipViews.clear()
         chipDefs.forEach { (code, title) ->
