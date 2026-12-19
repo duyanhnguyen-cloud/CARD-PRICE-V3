@@ -547,18 +547,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-# --- AUTO_HOOK_CMP_BASE_PARALLEL ---
-def _load_extra_cmp_base_parallel_requests():
-    import json
-    from pathlib import Path
-    p = Path(__file__).resolve().parent / "data" / "cmp_base_parallel_requests.json"
-    if not p.exists():
-        return []
-    raw = json.loads(p.read_text(encoding="utf-8"))
-    if isinstance(raw, list):
-        return raw
-    if isinstance(raw, dict):
-        for k in ("requests", "items", "queries", "data"):
-            if isinstance(raw.get(k), list):
-                return raw[k]
-    return []
