@@ -160,10 +160,10 @@ class MainActivity : ComponentActivity() {
             banner.addView(ImageView(this).apply {
                 setImageResource(resId)
                 adjustViewBounds = true
-                scaleType = ImageView.ScaleType.FIT_CENTER
+                scaleType = ImageView.ScaleType.CENTER_CROP
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    dp(136)
                 )
             })
         }
@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
         }
         val resId = resources.getIdentifier("shop_logo", "drawable", packageName)
         loadingLogo = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.CENTER_CROP
             if (resId != 0) {
                 setImageResource(resId)
             }
@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
 
         preview = ImageView(this).apply {
             adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.CENTER_CROP
             maxHeight = dp(240)
             visibility = View.GONE
         }
@@ -350,7 +350,7 @@ class MainActivity : ComponentActivity() {
             textSize = 14f
             background = roundedBg("#FFFFFF", "#D5D9D3", 8)
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setText(prefs.getString("margin", "20"))
+            setText(prefs.getString("margin", "0"))
         }
         settingsRow.addView(rateInput, btnParamsLeft)
         settingsRow.addView(marginInput, btnParamsRight)
