@@ -20787,6 +20787,46 @@
       "label": "Parallel",
       "query": "2026 Topps refractor prizm Mojo wave",
       "status": "pending"
+    },
+    {
+      "key": "2022|select-serie-a|kumbulla-patch",
+      "year": "2022",
+      "brand": "panini",
+      "set": "Select Serie A",
+      "card_type": "patch",
+      "label": "Patch",
+      "query": "Marash Kumbulla Select Serie A Match Worn Patch",
+      "status": "pending"
+    },
+    {
+      "key": "2022|chronicles|kumbulla-patch-99",
+      "year": "2022",
+      "brand": "panini",
+      "set": "Chronicles Gold Standard",
+      "card_type": "patch",
+      "label": "Patch /99",
+      "query": "Marash Kumbulla Chronicles Gold Standard Patch /99",
+      "status": "pending"
+    },
+    {
+      "key": "2022|immaculate|kumbulla-swatch-auto",
+      "year": "2022",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "patch",
+      "label": "Patch Auto",
+      "query": "Marash Kumbulla Immaculate Premium Swatch Autographs",
+      "status": "pending"
+    },
+    {
+      "key": "2022|kumbulla|patch-auto",
+      "year": "2022",
+      "brand": "panini",
+      "set": "Patch Auto",
+      "card_type": "auto",
+      "label": "Auto",
+      "query": "Marash Kumbulla Patch Auto",
+      "status": "pending"
     }
   ]
 }
