@@ -495,9 +495,25 @@ object SmartSearch {
             "auto" -> card.effAuto
             "patch" -> card.effPatch
             "base" -> card.effBase
-            "numbered" -> card.toString().let { s -> s.contains("numbered", true) || s.contains("serial", true) || Regex("/\\d+").containsMatchIn(s) }
+            "numbered" -> isSerialNumbered(card)
             else -> true
         }
+    }
+
+    private fun isSerialNumbered(card: IndexedCard): Boolean {
+        val raw = card.toString()
+            .replace(Regex("https?://[^\\s,)]+"), " ")
+            .replace(Regex("\\b(?:19|20)\\d{2}\\s*/\\s*\\d{2,4}\\b"), " ")
+            .replace(Regex("\\b\\d{2}/\\d{2}\\b"), " ")
+            .replace(Regex("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b"), " ")
+        if (raw.contains("unnumbered", true)) return false
+        return raw.contains("numbered", true) ||
+            raw.contains("serial", true) ||
+            raw.contains("#/", true) ||
+            Regex(
+                "(?<!\\d)(?:#?\\d{0,3}\\s*/\\s*(?:1|2|3|4|5|7|8|10|12|15|20|25|30|35|40|45|49|50|60|65|75|80|85|88|99|100|125|149|150|175|199|249|250|299|350|399|499)|1\\s+of\\s+1|one\\s+of\\s+one)\\b",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(raw)
     }
 
     fun search(
