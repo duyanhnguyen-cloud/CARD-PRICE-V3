@@ -87,13 +87,13 @@ object SmartSearch {
     private val WS_RE = Regex("""\s+""")
 
     private val NON_HIT_RE = Regex(
-        """(?:\[\s*(?:white|red|blue|black|yellow|green|striped|alternate|home|away|third)\s+jerseys?\s*\]|\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b)"""
+        """(?:\[\s*(?:white|red|blue|black|yellow|green|navy|sky|pink|orange|purple|gold|silver|striped|alternate|home|away|third|keeper|goalkeeper|retro|classic|throwback)\s+jerseys?\s*\]|\bjersey\s+(?:numbers?|match)\b|\b(?:signature\s+style|(?:facsimile|printed|replica|laser|stamped)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?)|non[- ]?auto)\b)"""
     )
     private val AUTO_RE = Regex(
-        """\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|rpa(?!\s*[-]?\s*\d))\b"""
+        """\b(?:autos?|autographs?|autographed|signed|signatures?|signings?|penmanship|ink|scripts?|masterstrokes?|endorsements?|scribbles?|autographics?|monikers?|chirography|marks\s+of\s+(?:excellence|greatness|distinction|honor|fame)|modern\s+marks|timeless\s+marks|lightning\s+strike|canvas\s+creations?|select\s+pairings?|pitchside|(?:global|international|club|flashback|star|rookie|dual|triple|hoodie)\s+graphs?|rpa(?!\s*[-]?\s*\d))\b"""
     )
     private val PATCH_RE = Regex(
-        """\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|double\s+team|sparks\s+memorabilia|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b"""
+        """\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|kit\s+kings?|galaxy\s+gear|cutting\s+edge|(?:laundry|treasured)\s+tags?|brand\s+logos?|silhouettes?|double\s+team|sparks\s+memorabilia|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b"""
     )
     private val WORN_PHRASE_RE = Regex("""\b(?:game|match|player)[- ]?(?:used|worn)\b""")
 
@@ -113,35 +113,62 @@ object SmartSearch {
     private val HIT_SYN_TOKENS = hashSetOf(
         "auto", "autos", "autograph", "autographs", "autographed", "signed",
         "signature", "signatures", "patch", "patches", "relic", "relics",
-        "jersey", "jerseys", "memorabilia", "swatch", "swatches", "material", "materials", "mem"
+        "jersey", "jerseys", "memorabilia", "mem", "swatch", "swatches", "material", "materials"
     )
 
     private val ALIASES: Map<String, List<String>> = mapOf(
         "sel" to listOf("select"),
+        "nt" to listOf("national", "treasures"),
+        "immac" to listOf("immaculate"),
+        "impec" to listOf("impeccable"),
+        "obs" to listOf("obsidian"),
+        "mos" to listOf("mosaic"),
+        "don" to listOf("donruss"),
+        "opt" to listOf("optic"),
+        "chron" to listOf("chronicles"),
+        "mus" to listOf("museum"),
+        "inc" to listOf("inception"),
+        "fin" to listOf("finest"),
+        "dyn" to listOf("dynasty"),
+        "rev" to listOf("reverence", "revolution"),
+        "bow" to listOf("bowman"),
+        "simp" to listOf("simplicidad"),
         "mem" to listOf("memorabilia"),
         "sig" to listOf("signature", "signatures"),
         "sigs" to listOf("signatures", "signature"),
-        "laliga" to listOf("la", "liga"),
-        "seriea" to listOf("serie"),
-        "ligue1" to listOf("ligue"),
+        "ma" to listOf("attax"),
+        "scc" to listOf("stadium"),
         "epl" to listOf("premier"),
         "pl" to listOf("premier"),
         "prem" to listOf("premier"),
         "ucl" to listOf("uefa", "champions"),
+        "ucc" to listOf("uefa"),
         "c1" to listOf("uefa", "champions"),
+        "uwcl" to listOf("women", "champions"),
+        "cwc" to listOf("world", "cup"),
+        "rtwc" to listOf("road", "fifa"),
+        "rtf" to listOf("road", "fifa"),
+        "laliga" to listOf("la", "liga"),
+        "seriea" to listOf("serie"),
+        "ligue1" to listOf("ligue"),
         "buli" to listOf("bundesliga"),
         "bundes" to listOf("bundesliga"),
-        "ma" to listOf("attax"),
-        "scc" to listOf("stadium"),
+        "copa" to listOf("copa", "america"),
         "cr7" to listOf("ronaldo"),
         "r9" to listOf("ronaldo"),
         "lm10" to listOf("messi"),
         "njr" to listOf("neymar"),
         "vini" to listOf("vinicius"),
         "kdb" to listOf("bruyne"),
+        "vvd" to listOf("virgil", "dijk"),
+        "taa" to listOf("alexander", "arnold"),
         "lewa" to listOf("lewandowski"),
         "zizou" to listOf("zidane"),
         "dinho" to listOf("ronaldinho"),
+        "ibra" to listOf("ibrahimovic"),
+        "becks" to listOf("beckham"),
+        "kun" to listOf("aguero"),
+        "sonny" to listOf("son"),
         "szobo" to listOf("szoboszlai"),
         "barca" to listOf("barcelona"),
         "lfc" to listOf("liverpool"),
@@ -180,7 +207,7 @@ object SmartSearch {
 
     fun cleanDisplaySetName(raw: String): String {
         var s = raw.replace(WS_RE, " ").trim()
-        s = Regex("""(?i)^(?:prices\s+for|checklist(?:\s*:\s*|\s+for))\s*""").replace(s, "").trim()
+        s = Regex("""(?i)^(?:most\s+expensive\s+|prices\s+for\s+|checklist(?:\s*:\s*|\s+for\s+))\s*""").replace(s, "").trim()
         s = Regex("""(?i)\s+(?:soccer\s+cards|soccer|card\s+prices|price\s+guide|checklist)$""").replace(s, "").trim()
         s = Regex("""(?i)\s+soccer$""").replace(s, "").trim()
         return s.replace(WS_RE, " ").trim()
@@ -238,7 +265,7 @@ object SmartSearch {
         val dataObj = root.optJSONObject("data")
             ?: return RepoIndex(updatedAt, emptyList(), emptyMap(), emptyMap(), emptyArray(), emptyMap())
 
-        val cards = ArrayList<IndexedCard>(min(dataObj.length(), 40_000))
+        val cards = ArrayList<IndexedCard>(min(dataObj.length(), 60_000))
         val byKey = HashMap<String, IndexedCard>(dataObj.length() * 4 / 3 + 16)
         val postings = HashMap<String, ArrayList<Int>>()
 
@@ -550,9 +577,12 @@ object SmartSearch {
             if (term in index.tokenToDocs) {
                 termMatches[term] = 1.0f
             }
-            ALIASES[term]?.forEach { alt ->
-                if (alt in index.tokenToDocs && alt !in termMatches) {
-                    termMatches[alt] = 0.94f
+            val aliasWords = ALIASES[term]
+            if (aliasWords != null) {
+                for (alt in aliasWords) {
+                    if (alt in index.tokenToDocs && alt !in termMatches) {
+                        termMatches[alt] = 0.94f
+                    }
                 }
             }
             if (term.length >= 2 && !term.all { it.isDigit() }) {

@@ -3,7 +3,7 @@ import os
 import re
 import time
 from collections import Counter
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -14,24 +14,42 @@ import bot
 SETS_FILE = "sets_cmp_auto_patch.txt"
 SELECT_FALLBACK_FILE = "sets_select_fallback_main.txt"
 CHECKLIST_FILE = "checklist_cmp.json"
+SYNC_STATE_FILE = "synced_cmp_consoles.json"
 
 BRAND_FILTER = os.getenv("CMP_BRAND", "all").strip().lower()
-MIN_YEAR = int(os.getenv("CMP_MIN_YEAR", "2025"))
-SELECT_MIN_YEAR = int(os.getenv("CMP_SELECT_MIN_YEAR", "2015"))
+MIN_YEAR = int(os.getenv("CMP_MIN_YEAR", "2015"))
 SKIP_SYNCED = os.getenv("CMP_SKIP_SYNCED", "1") == "1"
 MAX_PAGES = int(os.getenv("CMP_MAX_PAGES", "80"))
-DELAY_SEC = float(os.getenv("CMP_DELAY", "0.85"))
+BASE_DELAY_SEC = float(os.getenv("CMP_DELAY", "0.8"))
 INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "0") == "1"
-MAX_RUNTIME_SEC = int(float(os.getenv("CMP_MAX_MINUTES", "28")) * 60)
+MAX_RUNTIME_SEC = int(float(os.getenv("CMP_MAX_MINUTES", "45")) * 60)
 
 HIT_TYPES = ("auto", "patch", "auto_relic")
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
 MARKET_LABEL = "Gi\u00e1 th\u1ecb tr\u01b0\u1eddng"
 
+PANINI_RE = re.compile(
+    r"\b(?:panini|prizm|select|donruss|optic|mosaic|obsidian|chronicles|"
+    r"immaculate|impeccable|national\s+treasures|flawless|noir|eminence|"
+    r"score|crown\s+royale|origins|contenders|spectra|revolution|"
+    r"encore|nobility|treble|aficionado|gold\s+standard)\b",
+    re.IGNORECASE,
+)
+
+TOPPS_RE = re.compile(
+    r"\b(?:topps|bowman|chrome|merlin|finest|museum|inception|dynasty|"
+    r"reverence|pristine|deco|simplicidad|tier\s+one|sterling|"
+    r"stadium\s+club|triple\s+threads|tribute|definitive|transcendent|"
+    r"luminaries|gilded)\b",
+    re.IGNORECASE,
+)
+
+CMP_ONLY_RE = re.compile(r"\b(?:chrome|merlin|prizm)\b", re.IGNORECASE)
+
 DIAG_RE = re.compile(
-    r"\b(?:autos?|autographs?|signed|signatures?|relics?|patch(?:es)?|jerseys?|"
-    r"memorabilia|mem|swatch(?:es)?|materials?|kit|shirt|threads?|fabric|worn|"
-    r"game[- ]?used|penmanship|ink|graphs?|pairings?|pitchside|sparks)\b",
+    r"\b(?:autos?|autographs?|signed|signatures?|signings?|relics?|patch(?:es)?|jerseys?|"
+    r"memorabilia|mem|swatch(?:es)?|materials?|kit\s+kings?|galaxy\s+gear|cutting\s+edge|"
+    r"penmanship|ink|scripts?|graphs?|pairings?|pitchside|sparks|silhouettes?)\b",
     re.IGNORECASE,
 )
 
@@ -66,10 +84,12 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
+cur_delay = BASE_DELAY_SEC
+
 
 def clean_cmp_set_name(raw: str) -> str:
     s = ac.clean_set_name(raw)
-    s = re.sub(r"(?i)^(?:prices\s+for|checklist(?:\s*:\s*|\s+for))\s*", "", s).strip()
+    s = re.sub(r"(?i)^(?:most\s+expensive\s+|prices\s+for\s+|checklist(?:\s*:\s*|\s+for\s+))\s*", "", s).strip()
     s = re.sub(r"(?i)\s+(?:soccer\s+cards|soccer|card\s+prices|price\s+guide|checklist)$", "", s).strip()
     s = re.sub(r"(?i)\s+soccer$", "", s).strip()
     return re.sub(r"\s+", " ", s).strip()
@@ -99,23 +119,20 @@ def has_real_ebay(entry) -> bool:
 
 
 def url_year(url: str) -> int:
-    years = [int(y) for y in YEAR_RE.findall((url or "").replace("-", " "))]
+    txt = unquote(url or "").replace("-", " ")
+    years = [int(y) for y in YEAR_RE.findall(txt)]
     return max(years) if years else 0
 
 
-def is_select_url(url: str) -> bool:
-    return "panini-select" in (url or "").lower()
-
-
 def console_slug(url: str) -> str:
-    parts = [p for p in urlparse(url or "").path.lower().split("/") if p]
+    parts = [p for p in unquote(urlparse(url or "").path).lower().split("/") if p]
     if len(parts) >= 2 and parts[0] == "console":
         return parts[1]
     return ""
 
 
 def game_to_console_slug(card_url: str) -> str:
-    parts = [p for p in urlparse(card_url or "").path.lower().split("/") if p]
+    parts = [p for p in unquote(urlparse(card_url or "").path).lower().split("/") if p]
     if len(parts) >= 3 and parts[0] == "game":
         return parts[1]
     return ""
@@ -133,14 +150,17 @@ def is_cf_blocked(status: int, html: str) -> bool:
 
 
 def allow_console(url: str) -> bool:
-    sel = is_select_url(url)
-    if BRAND_FILTER == "select" and not sel:
+    slug_txt = unquote(url or "").rsplit("/", 1)[-1].replace("-", " ")
+    if BRAND_FILTER == "panini" and not PANINI_RE.search(slug_txt):
         return False
-    if BRAND_FILTER == "cmp" and sel:
+    if BRAND_FILTER == "topps" and not TOPPS_RE.search(slug_txt):
         return False
-    min_y = SELECT_MIN_YEAR if sel else MIN_YEAR
+    if BRAND_FILTER == "select" and "panini select" not in slug_txt.lower():
+        return False
+    if BRAND_FILTER == "cmp" and not CMP_ONLY_RE.search(slug_txt):
+        return False
     y = url_year(url)
-    return y >= min_y if y > 0 else True
+    return y >= MIN_YEAR if y > 0 else True
 
 
 def load_console_file(path: str) -> list[str]:
@@ -162,16 +182,21 @@ def load_console_file(path: str) -> list[str]:
 
 
 def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str, bool]:
+    global cur_delay
     for attempt in range(1, 5):
         try:
             r = session.get(url, headers=HEADERS, timeout=25, allow_redirects=True)
             html = r.text or ""
             if r.status_code in (429, 503):
+                cur_delay = min(cur_delay + 0.2, 2.0)
                 ra = (r.headers.get("Retry-After") or "").strip()
                 wait = int(ra) if ra.isdigit() else 15 * attempt
                 wait = max(6, min(wait, 90))
                 if attempt < 4:
-                    print(f"  [{r.status_code}] Cho {wait}s thu lai ({attempt}/4): {url}", flush=True)
+                    print(
+                        f"  [{r.status_code}] Cho {wait}s thu lai ({attempt}/4, delay={cur_delay:.2f}s): {url}",
+                        flush=True,
+                    )
                     time.sleep(wait)
                     continue
                 return r.status_code, r.url, html, True
@@ -216,7 +241,6 @@ def scrape_console(
             seen_urls.add(it["url"])
             added_raw += 1
             raw_total += 1
-            it["console_url"] = console_url
             if hits_only:
                 if it["card_type"] in HIT_TYPES:
                     kept.append(it)
@@ -239,7 +263,7 @@ def scrape_console(
         visited.add(next_c)
         cur_cursor = next_c
         page_url = f"{base_url}?cursor={cur_cursor}"
-        time.sleep(DELAY_SEC)
+        time.sleep(cur_delay)
         st, p_url, p_html, p_blocked = fetch_html(session, page_url)
         if p_blocked or st != 200 or not p_html:
             if p_blocked:
@@ -263,6 +287,7 @@ def load_existing_checklist() -> dict[str, dict]:
         out = {}
         for it in items:
             if isinstance(it, dict) and it.get("url"):
+                it.pop("console_url", None)
                 clean_sn = clean_cmp_set_name(it.get("set_name", ""))
                 title = re.sub(r"\s+", " ", (it.get("title") or "")).strip()
                 it["set_name"] = clean_sn
@@ -275,6 +300,30 @@ def load_existing_checklist() -> dict[str, dict]:
         return out
     except Exception:
         return {}
+
+
+def load_sync_state(by_url: dict[str, dict]) -> dict[str, int]:
+    state: dict[str, int] = {}
+    if os.path.exists(SYNC_STATE_FILE):
+        try:
+            with open(SYNC_STATE_FILE, encoding="utf-8-sig") as f:
+                raw = json.load(f)
+            if isinstance(raw, dict):
+                for k, v in raw.items():
+                    if isinstance(k, str) and isinstance(v, (int, float)):
+                        state[k] = int(v)
+        except Exception:
+            pass
+    for it in by_url.values():
+        slug = game_to_console_slug(it.get("url", ""))
+        if slug and slug not in state:
+            state[slug] = 1
+    return state
+
+
+def save_sync_state(state: dict[str, int]) -> None:
+    with open(SYNC_STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def save_checklist(by_url: dict[str, dict]) -> list[dict]:
@@ -300,7 +349,11 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
         if isinstance(sales, list) and sales and isinstance(sales[0], dict):
             url0 = sales[0].get("url") or ""
         low_k = k.lower()
-        if (low_k.startswith("prices for ") or low_k.startswith("checklist:")) and url0 in clean_urls:
+        if (
+            low_k.startswith("prices for ")
+            or low_k.startswith("checklist:")
+            or low_k.startswith("most expensive ")
+        ) and url0 in clean_urls:
             del data[k]
             cleaned_old += 1
             continue
@@ -354,14 +407,19 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
     return seeded, len(data), size_mb
 
 
+def brand_bucket(set_name: str) -> str:
+    low = (set_name or "").lower()
+    if PANINI_RE.search(low):
+        return "Panini"
+    if TOPPS_RE.search(low):
+        return "Topps/Bowman"
+    return "Khac"
+
+
 def main() -> None:
     start_ts = time.time()
     by_url = load_existing_checklist()
-    synced_slugs: Counter = Counter()
-    for it in by_url.values():
-        s = console_slug(it.get("console_url", "")) or game_to_console_slug(it.get("url", ""))
-        if s:
-            synced_slugs[s] += 1
+    done_slugs = load_sync_state(by_url)
 
     raw_targets: list[tuple[str, bool]] = []
     seen_targets: set[str] = set()
@@ -379,48 +437,48 @@ def main() -> None:
                 seen_targets.add(u)
                 raw_targets.append((u, True))
 
-    # Uu tien bo chua co trong kho va Panini Select len truoc
+    # Uu tien console chua dong bo -> AUTO_SET truoc HIT_ONLY -> mua moi nhat (2026 -> 2015)
     raw_targets.sort(
         key=lambda item: (
-            1 if synced_slugs[console_slug(item[0])] > 0 else 0,
-            0 if is_select_url(item[0]) else 1,
+            1 if (SKIP_SYNCED and console_slug(item[0]) in done_slugs) else 0,
             1 if item[1] else 0,
             -url_year(item[0]),
             item[0],
         )
     )
 
+    pending_total = sum(
+        1 for u, _ in raw_targets if not (SKIP_SYNCED and console_slug(u) in done_slugs)
+    )
     print(
-        f"[*] Bat dau sync (BRAND={BRAND_FILTER}, CMP_MIN_YEAR={MIN_YEAR}, "
-        f"SELECT_MIN_YEAR={SELECT_MIN_YEAR}, SKIP_SYNCED={SKIP_SYNCED}, DELAY={DELAY_SEC}s) "
-        f"| tong console muc tieu: {len(raw_targets)}",
+        f"[*] Bat dau sync Panini + Topps (BRAND={BRAND_FILTER}, MIN_YEAR={MIN_YEAR}, "
+        f"SKIP_SYNCED={SKIP_SYNCED}, DELAY={BASE_DELAY_SEC}s) "
+        f"| tong muc tieu: {len(raw_targets)} (can cao moi: {pending_total})",
         flush=True,
     )
 
     session = requests.Session()
     blocked_list = []
     cached_skipped = 0
+    scraped_this_run = 0
+    stopped_early = False
 
     try:
         for idx, (url, hits_only) in enumerate(raw_targets, 1):
+            slug = console_slug(url)
+            if SKIP_SYNCED and slug in done_slugs:
+                cached_skipped += 1
+                continue
+
             if time.time() - start_ts > MAX_RUNTIME_SEC:
+                stopped_early = True
                 print(
                     f"[!] Da chay {int(time.time() - start_ts)}s, dung som an toan de luu Git.",
                     flush=True,
                 )
                 break
 
-            slug = console_slug(url)
-            if SKIP_SYNCED and synced_slugs[slug] > 0:
-                cached_skipped += 1
-                print(
-                    f"[{idx}/{len(raw_targets)}] (DA_CO {synced_slugs[slug]} the) {url}",
-                    flush=True,
-                )
-                continue
-
-            tag = "SELECT" if is_select_url(url) else "CMP"
-            mode = f"{tag}_HIT_ONLY" if hits_only else f"{tag}_SET"
+            mode = "HIT_ONLY" if hits_only else "AUTO_PATCH_SET"
             print(f"[{idx}/{len(raw_targets)}] ({mode}) {url}", flush=True)
             set_name, kept, raw_total, blocked, diag_count, diag_samples = scrape_console(
                 session, url, hits_only
@@ -431,7 +489,12 @@ def main() -> None:
                 priced = sum(1 for it in kept if it.get("market_price_usd", 0) > 0)
                 for it in kept:
                     by_url[it["url"]] = it
-                save_checklist(by_url)
+                if not blocked:
+                    done_slugs[slug] = int(time.time())
+                scraped_this_run += 1
+                if scraped_this_run % 8 == 0:
+                    save_checklist(by_url)
+                    save_sync_state(done_slugs)
                 extra = ""
                 if hits_only and diag_count > 0:
                     extra = f" | diag_goi_y={diag_count} mau={diag_samples}"
@@ -440,29 +503,42 @@ def main() -> None:
                     f"(co gia Ungraded: {priced}){extra}",
                     flush=True,
                 )
-            time.sleep(DELAY_SEC)
+            time.sleep(cur_delay)
     finally:
         all_items = save_checklist(by_url)
+        save_sync_state(done_slugs)
         seeded, total_keys, size_mb = save_prices(all_items)
 
-    select_items = [
-        it for it in all_items
-        if "select" in (it.get("set_name") or "").lower()
-    ]
-    select_priced = sum(1 for it in select_items if (it.get("market_price_usd") or 0) > 0)
+    remaining = sum(
+        1 for u, _ in raw_targets if console_slug(u) not in done_slugs
+    )
+    by_maker = Counter(brand_bucket(it.get("set_name", "")) for it in all_items)
+    priced_by_maker = Counter(
+        brand_bucket(it.get("set_name", ""))
+        for it in all_items
+        if (it.get("market_price_usd") or 0) > 0
+    )
 
-    print("\n[+] HOAN TAT SYNC CMP + PANINI SELECT!", flush=True)
-    print(f"    - Da bo qua console co san trong kho: {cached_skipped}", flush=True)
-    print(f"    - Tong checklist_cmp.json: {len(all_items)} the", flush=True)
-    print(f"    - Phan loai chung: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
+    print("\n[+] HOAN TAT SYNC PANINI & TOPPS AUTO/PATCH!", flush=True)
     print(
-        f"    - Rieng Panini Select: {len(select_items)} the "
-        f"(co gia Ungraded: {select_priced}) | "
-        f"phan loai: {dict(Counter(it['card_type'] for it in select_items))}",
+        f"    - Da cao moi luot nay: {scraped_this_run} console | "
+        f"Bo qua da co san: {cached_skipped} console | Con chua cao: {remaining} console",
+        flush=True,
+    )
+    print(f"    - Tong checklist_cmp.json: {len(all_items)} the", flush=True)
+    print(f"    - Phan loai nhan: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
+    print(
+        f"    - Theo hang: {dict(by_maker)} (co gia Ungraded: {dict(priced_by_maker)})",
         flush=True,
     )
     print(f"    - Seeded/cap nhat gia Ungraded vao kho: {seeded} the", flush=True)
     print(f"    - Tong kho latest_prices.json: {total_keys} the ({size_mb:.2f} MB)", flush=True)
+    if stopped_early and remaining > 0:
+        print(
+            f"    [!] Con {remaining} console mua cu chua cao kip trong gioi han thoi gian -> "
+            f"bam Run workflow them 1 lan nua la hoan tat not!",
+            flush=True,
+        )
     if blocked_list:
         print(f"    - Console bi chan/429 ({len(blocked_list)}):", flush=True)
         for bu in blocked_list:

@@ -4,23 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       brand:
-        description: "all = Select + Chrome/Merlin/Prizm | select = chi Panini Select | cmp = chi CMP"
+        description: "all = Tat ca Panini + Topps | panini = Chi Panini | topps = Chi Topps/Bowman | select = Chi Select | cmp = Chi Chrome/Merlin/Prizm"
         required: false
         default: "all"
-      select_min_year:
-        description: "Nam cu nhat cua Panini Select (mac dinh 2015 = tat ca cac mua)"
+      min_year:
+        description: "Nam cu nhat can dong bo (mac dinh 2015 = tat ca cac mua 2015-2026)"
         required: false
         default: "2015"
-      min_year:
-        description: "Nam cu nhat cua Chrome / Merlin / Prizm (2025, 2024, 2020)"
-        required: false
-        default: "2025"
       skip_synced:
-        description: "1 = chi cao console moi/thieu (nhanh, it 429) | 0 = cao lai toan bo"
+        description: "1 = Chi cao console moi/thieu (nhanh, it 429) | 0 = Cao lai toan bo"
         required: false
         default: "1"
       include_main:
-        description: "0 = chi bo auto/patch | 1 = quet them 19 bo chinh CMP 2025-2026"
+        description: "0 = Chi bo auto/patch | 1 = Quet them 19 bo chinh CMP 2025-2026"
         required: false
         default: "0"
 
@@ -34,7 +30,7 @@ concurrency:
 jobs:
   sync-cmp:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
 
@@ -45,25 +41,24 @@ jobs:
       - name: Install Python deps
         run: pip install requests beautifulsoup4 websocket-client
 
-      - name: Discover & Sync Chrome / Merlin / Prizm / Panini Select Auto & Patch
+      - name: Discover & Sync All Panini & Topps Auto/Patch Prices
         env:
           PYTHONIOENCODING: utf-8
           CMP_BRAND: ${{ github.event.inputs.brand || 'all' }}
-          CMP_SELECT_MIN_YEAR: ${{ github.event.inputs.select_min_year || '2015' }}
-          CMP_MIN_YEAR: ${{ github.event.inputs.min_year || '2025' }}
+          CMP_MIN_YEAR: ${{ github.event.inputs.min_year || '2015' }}
           CMP_SKIP_SYNCED: ${{ github.event.inputs.skip_synced || '1' }}
           CMP_INCLUDE_MAIN: ${{ github.event.inputs.include_main || '0' }}
-          CMP_MAX_MINUTES: "28"
+          CMP_MAX_MINUTES: "45"
         run: |
           python -m py_compile bot.py discover_cmp_auto_patch.py sync_cmp_requests.py
           python discover_cmp_auto_patch.py
           python sync_cmp_requests.py
 
-      - name: Save sets, checklist_cmp.json and latest_prices.json
+      - name: Save sets, sync state, checklist_cmp.json and latest_prices.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in sets_cmp_auto_patch.txt sets_select_fallback_main.txt checklist_cmp.json latest_prices.json; do
+          for f in sets_cmp_auto_patch.txt sets_select_fallback_main.txt synced_cmp_consoles.json checklist_cmp.json latest_prices.json; do
             if [ -f "$f" ]; then
               git add "$f"
             fi
@@ -72,6 +67,6 @@ jobs:
             echo "[*] Khong co thay doi moi."
             exit 0
           fi
-          git commit -m "Sync Panini Select & CMP auto/patch prices [skip ci]"
+          git commit -m "Sync all Panini & Topps auto/patch prices [skip ci]"
           git pull --rebase --autostash origin main
           git push origin main

@@ -1,26 +1,62 @@
 import os
 import re
 import time
-from urllib.parse import urljoin, urlparse
+from collections import Counter
+from urllib.parse import unquote, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
 
 CATEGORY_URL = "https://www.sportscardspro.com/category/soccer-cards"
 OUT_FILE = "sets_cmp_auto_patch.txt"
-SELECT_FALLBACK_FILE = "sets_select_fallback_main.txt"
+FALLBACK_MAIN_FILE = "sets_select_fallback_main.txt"
 
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
-BRAND_RE = re.compile(r"\b(?:chrome|merlin|prizm|panini\s+select)\b", re.IGNORECASE)
 SELECT_RE = re.compile(r"\bpanini\s+select\b", re.IGNORECASE)
+
+PANINI_BRAND_RE = re.compile(
+    r"\b(?:"
+    r"panini|prizm|select|donruss|optic|mosaic|obsidian|chronicles|"
+    r"immaculate|impeccable|national\s+treasures|flawless|noir|eminence|"
+    r"score|crown\s+royale|origins|contenders|spectra|revolution|"
+    r"encore|nobility|treble|aficionado|gold\s+standard"
+    r")\b",
+    re.IGNORECASE,
+)
+
+TOPPS_BRAND_RE = re.compile(
+    r"\b(?:"
+    r"topps|bowman|chrome|merlin|finest|museum|inception|dynasty|"
+    r"reverence|pristine|deco|simplicidad|tier\s+one|sterling|"
+    r"stadium\s+club|triple\s+threads|tribute|definitive|transcendent|"
+    r"luminaries|gilded"
+    r")\b",
+    re.IGNORECASE,
+)
+
+FALLBACK_HIT_BRANDS_RE = re.compile(
+    r"\b(?:"
+    r"panini\s+select|obsidian|immaculate|impeccable|national\s+treasures|"
+    r"flawless|noir|eminence|museum|inception|dynasty|reverence|"
+    r"tier\s+one|sterling|pristine|deco|simplicidad|crown\s+royale|"
+    r"origins|spectra|gold\s+standard|encore|treble|nobility"
+    r")\b",
+    re.IGNORECASE,
+)
 
 AUTO_PATCH_RE = re.compile(
     r"\b(?:"
-    r"autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
-    r"penmanship|international\s+ink|global\s+graphs?|"
-    r"signings?|ink|strokes|endorsements|scribbles|"
+    r"autos?|autographs?|autographed|signed|signatures?(?!\s+style)|signings?|"
+    r"penmanship|ink|scripts?|masterstrokes?|endorsements?|scribbles?|"
+    r"autographics?|monikers?|chirography|"
+    r"marks\s+of\s+(?:excellence|greatness|distinction|honor|fame)|"
+    r"modern\s+marks|timeless\s+marks|lightning\s+strike|canvas\s+creations?|"
+    r"select\s+pairings?|pitchside|"
+    r"(?:global|international|club|flashback|star|rookie|dual|triple|hoodie)\s+graphs?|"
     r"memorabilia|swatch(?:es)?|relics?|patch(?:es)?|jerseys?|materials?|"
-    r"kits?|threads?|garments?|fabrics?"
+    r"kit\s+kings?|galaxy\s+gear|cutting\s+edge|"
+    r"(?:laundry|treasured)\s+tags?|brand\s+logos?|silhouettes?|"
+    r"rpa(?!\s*[-]?\s*\d)"
     r")\b",
     re.IGNORECASE,
 )
@@ -31,60 +67,46 @@ SELECT_HIT_EXTRA_RE = re.compile(
 )
 
 SKIP_RE = re.compile(
-    r"\b(?:signature\s+style|sticker|stickers|album|sealed|pack|packs|box|boxes)\b",
+    r"\b(?:"
+    r"signature\s+style|adrenalyn|sticker|stickers|album|albums|"
+    r"sealed|booster|blaster|mega\s+box|hobby\s+box|starter\s+pack|"
+    r"collector\s+tin"
+    r")\b",
     re.IGNORECASE,
 )
 
-SELECT_INSERT_SLUG_RE = re.compile(
-    r"-(?:equalizers|unstoppable|artistic-impressions|stained-glass|"
-    r"visionary|team-badges|select-future|future|snapshots|"
-    r"select-stars|stars|select-few|national-pride|dynamic-duos|"
-    r"ultimate-team|in-the-clutch|unlimited-potential|kaboom|"
-    r"top-of-the-class|field-level|mezzanine|terrace)$",
+ROOT_TOURNAMENT_SUFFIX_RE = re.compile(
+    r"-(?:fifa|world-cup|club-world-cup|premier-league|la-liga|serie-a|"
+    r"ligue-1|bundesliga|mls|nwsl|uefa|euro|copa-america|champions-league|"
+    r"club-competitions|road-to-fifa|road-to-world-cup|road-to-fifa-world-cup|"
+    r"road-to-euro|women%27s-champions-league|womens-champions-league)$",
     re.IGNORECASE,
 )
-
-SELECT_BASE_SEEDS = [
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-world-cup",
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-premier-league",
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-la-liga",
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-serie-a",
-    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-select-ligue-1",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-road-to-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-premier-league",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-la-liga",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-serie-a",
-    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-ligue-1",
-    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-select-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-select-premier-league",
-    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-select-la-liga",
-    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-select-serie-a",
-    "https://www.sportscardspro.com/console/soccer-cards-2023-panini-select-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2023-panini-select-premier-league",
-    "https://www.sportscardspro.com/console/soccer-cards-2023-panini-select-la-liga",
-    "https://www.sportscardspro.com/console/soccer-cards-2023-panini-select-serie-a",
-    "https://www.sportscardspro.com/console/soccer-cards-2022-panini-select-fifa",
-    "https://www.sportscardspro.com/console/soccer-cards-2022-panini-select-premier-league",
-    "https://www.sportscardspro.com/console/soccer-cards-2022-panini-select-la-liga",
-    "https://www.sportscardspro.com/console/soccer-cards-2022-panini-select-serie-a",
-    "https://www.sportscardspro.com/console/soccer-cards-2021-panini-select-road-to-fifa-world-cup",
-    "https://www.sportscardspro.com/console/soccer-cards-2020-panini-select-uefa-euro",
-    "https://www.sportscardspro.com/console/soccer-cards-2019-panini-select",
-    "https://www.sportscardspro.com/console/soccer-cards-2017-panini-select",
-    "https://www.sportscardspro.com/console/soccer-cards-2016-panini-select",
-    "https://www.sportscardspro.com/console/soccer-cards-2015-panini-select",
-]
 
 CONFIRMED_HIT_SEEDS = [
     "https://www.sportscardspro.com/console/soccer-cards-2026-panini-prizm-fifa-global-graphs",
+    "https://www.sportscardspro.com/console/soccer-cards-2026-panini-donruss-nwsl-beautiful-game-autograph-holo",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-donruss-road-to-fifa-beautiful-game-dual-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-obsidian-dual-jersey-ink",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-obsidian-volcanic-material-signature",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-panini-national-treasures-road-to-fifa-brand-logo-autograph",
     "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-road-to-fifa-autographed-memorabilia",
     "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-road-to-fifa-select-signature",
     "https://www.sportscardspro.com/console/soccer-cards-2025-panini-select-serie-a-select-few-signatures",
-    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-select-premier-league-autographed-memorabilia",
-    "https://www.sportscardspro.com/console/soccer-cards-2022-panini-select-fifa-memorabilia",
-    "https://www.sportscardspro.com/console/soccer-cards-2016-panini-select-double-team-memorabilia",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-immaculate-memorabilia-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-impeccable-premier-league-indelible-ink",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-panini-impeccable-premier-league-elegance-jersey-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-museum-collection-uefa-home-away-dual-relic-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-museum-collection-uefa-momentous-material-jumbo-relic-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-inception-uefa-dual-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-inception-uefa-marks-of-excellence",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-pristine-premier-league-pieces-autograph-relic",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-pristine-premier-league-rookie-jumbo-relic-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-deco-uefa-dual-autograph",
+    "https://www.sportscardspro.com/console/soccer-cards-2025-topps-uefa-premium-class-autographed-relic",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-topps-dynasty-uefa-autograph-patch",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-topps-dynasty-uefa-autograph-dual-relic",
+    "https://www.sportscardspro.com/console/soccer-cards-2024-topps-reverence-uefa-autograph",
 ]
 
 HEADERS = {
@@ -111,12 +133,20 @@ def is_valid_soccer_console(url: str) -> bool:
     )
 
 
+def decoded_slug_text(url: str, name: str = "") -> str:
+    slug = unquote(url.rsplit("/", 1)[-1]).replace("-", " ")
+    return f"{slug} {name}".strip()
+
+
+def is_target_brand(text: str) -> bool:
+    return bool(PANINI_BRAND_RE.search(text) or TOPPS_BRAND_RE.search(text))
+
+
 def keep_console(url: str, name: str = "") -> bool:
     if not is_valid_soccer_console(url):
         return False
-    slug = url.rsplit("/", 1)[-1].replace("-", " ")
-    text = f"{slug} {name}".strip()
-    if not BRAND_RE.search(text) or SKIP_RE.search(text):
+    text = decoded_slug_text(url, name)
+    if not is_target_brand(text) or SKIP_RE.search(text):
         return False
     if AUTO_PATCH_RE.search(text):
         return True
@@ -125,34 +155,55 @@ def keep_console(url: str, name: str = "") -> bool:
     return False
 
 
-def is_select_base_console(url: str) -> bool:
-    if not is_valid_soccer_console(url):
-        return False
-    slug_raw = url.rsplit("/", 1)[-1].lower()
-    slug_text = slug_raw.replace("-", " ")
-    if not SELECT_RE.search(slug_text) or SKIP_RE.search(slug_text):
-        return False
-    if keep_console(url, ""):
-        return False
-    if SELECT_INSERT_SLUG_RE.search(slug_raw):
-        return False
-    return True
+def detect_line_label(url: str) -> str:
+    t = decoded_slug_text(url).lower()
+    checks = [
+        ("Panini Select", "select"),
+        ("Panini Prizm", "prizm"),
+        ("Panini Donruss/Optic", "donruss"),
+        ("Panini Donruss/Optic", "optic"),
+        ("Panini Mosaic", "mosaic"),
+        ("Panini Obsidian", "obsidian"),
+        ("Panini Immaculate", "immaculate"),
+        ("Panini Impeccable", "impeccable"),
+        ("Panini National Treasures", "national treasures"),
+        ("Panini Flawless/Noir/Eminence", "flawless"),
+        ("Panini Flawless/Noir/Eminence", "noir"),
+        ("Panini Flawless/Noir/Eminence", "eminence"),
+        ("Panini Chronicles/Crown/Origins", "chronicles"),
+        ("Panini Chronicles/Crown/Origins", "crown royale"),
+        ("Panini Chronicles/Crown/Origins", "origins"),
+        ("Panini Chronicles/Crown/Origins", "contenders"),
+        ("Panini Chronicles/Crown/Origins", "spectra"),
+        ("Panini Score/Khac", "score"),
+        ("Panini Score/Khac", "panini"),
+        ("Topps Museum", "museum"),
+        ("Topps Finest", "finest"),
+        ("Topps Inception", "inception"),
+        ("Topps Merlin", "merlin"),
+        ("Topps Pristine", "pristine"),
+        ("Topps Dynasty/Reverence/Tier One", "dynasty"),
+        ("Topps Dynasty/Reverence/Tier One", "reverence"),
+        ("Topps Dynasty/Reverence/Tier One", "tier one"),
+        ("Topps Dynasty/Reverence/Tier One", "sterling"),
+        ("Topps Deco/Simplicidad", "deco"),
+        ("Topps Deco/Simplicidad", "simplicidad"),
+        ("Bowman", "bowman"),
+        ("Topps Chrome", "chrome"),
+        ("Topps Flagship/Khac", "topps"),
+    ]
+    for label, kw in checks:
+        if kw in t:
+            return label
+    return "Khac"
 
 
-def sort_key(item: tuple[str, str]) -> tuple[int, int, str]:
+def sort_key(item: tuple[str, str]) -> tuple[int, str]:
     url, name = item
-    text = f"{url.rsplit('/', 1)[-1].replace('-', ' ')} {name}".lower()
+    text = decoded_slug_text(url, name).lower()
     years = [int(y) for y in YEAR_RE.findall(text)]
     year = max(years) if years else 0
-    if "panini select" in text:
-        brand_rank = 0
-    elif "chrome" in text:
-        brand_rank = 1
-    elif "merlin" in text:
-        brand_rank = 2
-    else:
-        brand_rank = 3
-    return (-year, brand_rank, url.lower())
+    return (-year, url.lower())
 
 
 def load_existing(path: str) -> dict[str, str]:
@@ -172,7 +223,7 @@ def load_existing(path: str) -> dict[str, str]:
 def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str]:
     for attempt in range(1, 5):
         try:
-            r = session.get(url, headers=HEADERS, timeout=25, allow_redirects=True)
+            r = session.get(url, headers=HEADERS, timeout=30, allow_redirects=True)
             if r.status_code in (429, 503) and attempt < 4:
                 ra = (r.headers.get("Retry-After") or "").strip()
                 wait = int(ra) if ra.isdigit() else 12 * attempt
@@ -203,15 +254,15 @@ def extract_consoles(html: str, base_url: str) -> list[tuple[str, str]]:
     return list(seen.items())
 
 
-def save_results(found: dict[str, str], fallback_select: list[str]) -> list[tuple[str, str]]:
+def save_results(found: dict[str, str], fallback_main: list[str]) -> list[tuple[str, str]]:
     ordered = sorted(found.items(), key=sort_key)
     with open(OUT_FILE, "w", encoding="utf-8", newline="\n") as f:
-        f.write("# Topps Chrome, Topps Merlin, Panini Prizm, Panini Select - Auto & Patch/Relic\n")
+        f.write("# All Panini & Topps/Bowman Soccer - Auto & Patch/Relic Consoles\n")
         for url, _ in ordered:
             f.write(f"{url}\n")
-    with open(SELECT_FALLBACK_FILE, "w", encoding="utf-8", newline="\n") as f:
-        f.write("# Panini Select main consoles without separate auto/patch sub-consoles (scan HIT_ONLY)\n")
-        for url in fallback_select:
+    with open(FALLBACK_MAIN_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# High-end / Select main consoles without split auto/patch sub-consoles (scan HIT_ONLY)\n")
+        for url in fallback_main:
             f.write(f"{url}\n")
     return ordered
 
@@ -224,73 +275,48 @@ def main() -> None:
             found.setdefault(nu, "(seed)")
 
     session = requests.Session()
-    select_bases: set[str] = {norm_url(u) for u in SELECT_BASE_SEEDS}
-    all_select_seen: set[str] = set()
-
-    print("[*] Buoc 1: Quet danh muc tong SportsCardsPro...", flush=True)
+    print("[*] Quet danh muc tong SportsCardsPro cho toan bo Panini & Topps/Bowman...", flush=True)
     st, final_u, html = fetch_html(session, CATEGORY_URL)
     links = extract_consoles(html, final_u) if st == 200 else []
     print(f"    status={st} | tong console bong da tren trang danh muc: {len(links)}", flush=True)
 
+    all_cat_urls: set[str] = set()
     added_cat = 0
     for cu, cname in links:
-        slug_text = f"{cu.rsplit('/', 1)[-1].replace('-', ' ')} {cname}"
-        if SELECT_RE.search(slug_text):
-            all_select_seen.add(cu)
-            if is_select_base_console(cu):
-                select_bases.add(cu)
+        all_cat_urls.add(cu)
         if keep_console(cu, cname) and cu not in found:
             found[cu] = cname
             added_cat += 1
+
+    # Tim cac bo goc hit-heavy (Select / Museum / Obsidian / Immaculate / Impeccable / Dynasty...)
+    # chua duoc SportsCardsPro tach console con rieng de quet du phong o che do HIT_ONLY
+    fallback_candidates: list[str] = []
+    for cu in sorted(all_cat_urls, key=lambda x: sort_key((x, ""))):
+        txt = decoded_slug_text(cu)
+        if not FALLBACK_HIT_BRANDS_RE.search(txt) or SKIP_RE.search(txt):
+            continue
+        if keep_console(cu, ""):
+            continue
+        # Bo qua neu da co console con auto/patch
+        if any(u.startswith(cu + "-") for u in found):
+            continue
+        # Bo qua neu cu la mot insert/parallel con cua mot bo goc khac (tru khi ket thuc bang ten giai dau)
+        has_parent = any(cu != p and cu.startswith(p + "-") for p in all_cat_urls)
+        if has_parent and not ROOT_TOURNAMENT_SUFFIX_RE.search(cu):
+            continue
+        fallback_candidates.append(cu)
+
+    ordered = save_results(found, fallback_candidates)
+    by_line = Counter(detect_line_label(u) for u, _ in ordered)
+
     print(
-        f"    -> Them {added_cat} console auto/patch moi tu danh muc "
-        f"(thay {len(all_select_seen)} console Panini Select).",
+        f"\n[+] XONG DISCOVER! Tong {len(ordered)} console Auto/Patch "
+        f"(+{added_cat} moi) | Bo goc du phong HIT_ONLY: {len(fallback_candidates)}",
         flush=True,
     )
-
-    print(f"[*] Buoc 2: Kiem tra {len(select_bases)} bo goc Panini Select cac mua (2015-2026)...", flush=True)
-    valid_select_bases: list[str] = []
-    for idx, bu in enumerate(sorted(select_bases, key=lambda x: sort_key((x, ""))), 1):
-        time.sleep(0.55)
-        bst, bfinal, bhtml = fetch_html(session, bu)
-        if bst != 200 or not bhtml:
-            continue
-        real_bu = norm_url(bfinal)
-        if not is_valid_soccer_console(real_bu) or real_bu != bu:
-            continue
-        soup_Check = BeautifulSoup(bhtml, "html.parser")
-        h1 = (soup_Check.select_one("h1").get_text(" ", strip=True) if soup_Check.select_one("h1") else "").lower()
-        if "select" not in h1 or "page not found" in h1 or "404" in h1:
-            continue
-        valid_select_bases.append(bu)
-        sub_added = 0
-        for cu, cname in extract_consoles(bhtml, bfinal):
-            if SELECT_RE.search(cu.replace("-", " ")):
-                all_select_seen.add(cu)
-            if keep_console(cu, cname) and cu not in found:
-                found[cu] = cname
-                sub_added += 1
-        if sub_added > 0:
-            print(f"    + {bu} -> phat hien them {sub_added} console con", flush=True)
-
-    fallback_select: list[str] = []
-    for bu in valid_select_bases:
-        sub_hits = [u for u in found if u.startswith(bu + "-")]
-        if not sub_hits:
-            fallback_select.append(bu)
-            print(f"    [~] {bu}: chua tach console con -> se quet HIT_ONLY tren bo goc", flush=True)
-
-    ordered = save_results(found, fallback_select)
-    select_hits = [u for u, _ in ordered if "panini-select" in u.lower()]
-    cmp_hits = len(ordered) - len(select_hits)
-    print(
-        f"\n[+] XONG DISCOVER! Tong {len(ordered)} console auto/patch "
-        f"(Panini Select: {len(select_hits)} | Chrome/Merlin/Prizm: {cmp_hits} | "
-        f"Select bo goc HIT_ONLY: {len(fallback_select)})",
-        flush=True,
-    )
-    for u in select_hits:
-        print(f"  [SELECT] {u}", flush=True)
+    print("    Thong ke theo dong the:", flush=True)
+    for line_name, cnt in sorted(by_line.items(), key=lambda x: (-x[1], x[0])):
+        print(f"      * {line_name}: {cnt} console", flush=True)
 
 
 if __name__ == "__main__":

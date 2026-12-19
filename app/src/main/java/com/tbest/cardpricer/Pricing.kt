@@ -145,11 +145,11 @@ object QueryBuilder {
 
         // 2. Giữ tên riêng/cầu thủ Latinh (tối đa 3 từ để không cắt mất họ kép như "virgil van dijk")
         val hitCleaned = lower.replace(
-            Regex("""\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b"""),
+            Regex("""\b(?:jersey\s+(?:numbers?|match)|signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b"""),
             " "
         )
-        val autoHit = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
-        val patchHit = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val autoHit = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|signings?|penmanship|ink|scripts?|masterstrokes?|lightning\s+strike|select\s+pairings?|pitchside|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val patchHit = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|kit\s+kings?|galaxy\s+gear|cutting\s+edge|silhouettes?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
         val hitParts = LinkedHashSet<String>()
         if (autoHit != null) hitParts.addAll(autoHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })
         if (patchHit != null) hitParts.addAll(patchHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })

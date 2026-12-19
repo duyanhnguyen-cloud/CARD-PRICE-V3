@@ -47,26 +47,39 @@ LOT_RE = re.compile(
     re.IGNORECASE,
 )
 AUTO_RE = re.compile(
-    r"\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
-    r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|"
-    r"international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|"
+    r"\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|signings?|"
+    r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|ink|scripts?|"
+    r"masterstrokes?|endorsements?|scribbles?|autographics?|monikers?|chirography|"
+    r"marks\s+of\s+(?:excellence|greatness|distinction|honor|fame)|"
+    r"modern\s+marks|timeless\s+marks|lightning\s+strike|canvas\s+creations?|"
+    r"select\s+pairings?|pitchside|"
+    r"(?:global|international|club|flashback|star|rookie|dual|triple|hoodie)\s+graphs?|"
     r"rpa(?!\s*[-]?\s*\d))\b",
     re.IGNORECASE,
 )
 PATCH_RE = re.compile(
-    r"(?:\b(?:relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|"
-    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?|rpa(?!\s*[-]?\s*\d))\b|"
+    r"(?:\b(?:relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|materials?|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|"
+    r"kit\s+kings?|galaxy\s+gear|cutting\s+edge|"
+    r"(?:laundry|treasured)\s+tags?|brand\s+logos?|silhouettes?|"
+    r"rpa(?!\s*[-]?\s*\d))\b|"
     r"\bpanini\s+select\b.*?\b(?:double\s+team|sparks)\b|"
     r"\b(?:double\s+team|sparks)\b.*?\bpanini\s+select\b)",
     re.IGNORECASE,
 )
 AUTO_RELIC_RE = re.compile(
-    r"(?:\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
-    r"relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|"
-    r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|"
-    r"international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|"
-    r"rpa(?!\s*[-]?\s*\d)|"
-    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?)\b|"
+    r"(?:\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|signings?|"
+    r"relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|materials?|"
+    r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|ink|scripts?|"
+    r"masterstrokes?|endorsements?|scribbles?|autographics?|monikers?|chirography|"
+    r"marks\s+of\s+(?:excellence|greatness|distinction|honor|fame)|"
+    r"modern\s+marks|timeless\s+marks|lightning\s+strike|canvas\s+creations?|"
+    r"select\s+pairings?|pitchside|"
+    r"(?:global|international|club|flashback|star|rookie|dual|triple|hoodie)\s+graphs?|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|"
+    r"kit\s+kings?|galaxy\s+gear|cutting\s+edge|"
+    r"(?:laundry|treasured)\s+tags?|brand\s+logos?|silhouettes?|"
+    r"rpa(?!\s*[-]?\s*\d))\b|"
     r"\bpanini\s+select\b.*?\b(?:double\s+team|sparks)\b|"
     r"\b(?:double\s+team|sparks)\b.*?\bpanini\s+select\b)",
     re.IGNORECASE,
@@ -315,8 +328,9 @@ def classify_card_type(title: str, set_name: str = "", is_scp_title: bool = Fals
     if LOT_RE.search(check):
         return "lot"
     hit_check = re.sub(
-        r"(?:\[\s*(?:white|red|blue|black|yellow|green|striped|alternate|home|away|third)\s+jerseys?\s*\]|"
-        r"\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b)",
+        r"(?:\[\s*(?:white|red|blue|black|yellow|green|navy|sky|pink|orange|purple|gold|silver|striped|alternate|home|away|third|keeper|goalkeeper|retro|classic|throwback)\s+jerseys?\s*\]|"
+        r"\bjersey\s+(?:numbers?|match)\b|"
+        r"\b(?:signature\s+style|(?:facsimile|printed|replica|laser|stamped)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?)|non[- ]?auto)\b)",
         " ",
         check,
         flags=re.IGNORECASE,
