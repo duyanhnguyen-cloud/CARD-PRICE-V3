@@ -87,13 +87,13 @@ object SmartSearch {
     private val WS_RE = Regex("""\s+""")
 
     private val NON_HIT_RE = Regex(
-        """\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b"""
+        """(?:\[\s*(?:white|red|blue|black|yellow|green|striped|alternate|home|away|third)\s+jerseys?\s*\]|\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b)"""
     )
     private val AUTO_RE = Regex(
-        """\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b"""
+        """\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|rpa(?!\s*[-]?\s*\d))\b"""
     )
     private val PATCH_RE = Regex(
-        """\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b"""
+        """\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|double\s+team|sparks\s+memorabilia|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b"""
     )
     private val WORN_PHRASE_RE = Regex("""\b(?:game|match|player)[- ]?(?:used|worn)\b""")
 
@@ -113,10 +113,17 @@ object SmartSearch {
     private val HIT_SYN_TOKENS = hashSetOf(
         "auto", "autos", "autograph", "autographs", "autographed", "signed",
         "signature", "signatures", "patch", "patches", "relic", "relics",
-        "jersey", "jerseys", "memorabilia", "swatch", "swatches", "material", "materials"
+        "jersey", "jerseys", "memorabilia", "swatch", "swatches", "material", "materials", "mem"
     )
 
     private val ALIASES: Map<String, List<String>> = mapOf(
+        "sel" to listOf("select"),
+        "mem" to listOf("memorabilia"),
+        "sig" to listOf("signature", "signatures"),
+        "sigs" to listOf("signatures", "signature"),
+        "laliga" to listOf("la", "liga"),
+        "seriea" to listOf("serie"),
+        "ligue1" to listOf("ligue"),
         "epl" to listOf("premier"),
         "pl" to listOf("premier"),
         "prem" to listOf("premier"),
@@ -173,7 +180,8 @@ object SmartSearch {
 
     fun cleanDisplaySetName(raw: String): String {
         var s = raw.replace(WS_RE, " ").trim()
-        s = Regex("""(?i)^prices\s+for\s+""").replace(s, "").trim()
+        s = Regex("""(?i)^(?:prices\s+for|checklist(?:\s*:\s*|\s+for))\s*""").replace(s, "").trim()
+        s = Regex("""(?i)\s+(?:soccer\s+cards|soccer|card\s+prices|price\s+guide|checklist)$""").replace(s, "").trim()
         s = Regex("""(?i)\s+soccer$""").replace(s, "").trim()
         return s.replace(WS_RE, " ").trim()
     }

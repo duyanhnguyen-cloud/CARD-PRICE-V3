@@ -12,37 +12,26 @@ import auto_checklist as ac
 import bot
 
 SETS_FILE = "sets_cmp_auto_patch.txt"
+SELECT_FALLBACK_FILE = "sets_select_fallback_main.txt"
 CHECKLIST_FILE = "checklist_cmp.json"
 
+BRAND_FILTER = os.getenv("CMP_BRAND", "all").strip().lower()
 MIN_YEAR = int(os.getenv("CMP_MIN_YEAR", "2025"))
+SELECT_MIN_YEAR = int(os.getenv("CMP_SELECT_MIN_YEAR", "2015"))
+SKIP_SYNCED = os.getenv("CMP_SKIP_SYNCED", "1") == "1"
 MAX_PAGES = int(os.getenv("CMP_MAX_PAGES", "80"))
-DELAY_SEC = float(os.getenv("CMP_DELAY", "0.9"))
+DELAY_SEC = float(os.getenv("CMP_DELAY", "0.85"))
 INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "0") == "1"
+MAX_RUNTIME_SEC = int(float(os.getenv("CMP_MAX_MINUTES", "28")) * 60)
 
 HIT_TYPES = ("auto", "patch", "auto_relic")
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
 MARKET_LABEL = "Gi\u00e1 th\u1ecb tr\u01b0\u1eddng"
 
-
-def clean_cmp_set_name(raw: str) -> str:
-    s = ac.clean_set_name(raw)
-    s = re.sub(r"(?i)^prices\s+for\s+", "", s).strip()
-    s = re.sub(r"(?i)\s+soccer$", "", s).strip()
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def is_market_label(sold_date: str) -> bool:
-    sd = (sold_date or "").lower()
-    return (
-        MARKET_LABEL.lower() in sd
-        or "gi\u00e3\u00a1" in sd
-        or "th\u00e1\u00bb" in sd
-        or "market price" in sd
-    )
 DIAG_RE = re.compile(
     r"\b(?:autos?|autographs?|signed|signatures?|relics?|patch(?:es)?|jerseys?|"
     r"memorabilia|mem|swatch(?:es)?|materials?|kit|shirt|threads?|fabric|worn|"
-    r"game[- ]?used|boots?|gloves?|penmanship|ink|graphs?)\b",
+    r"game[- ]?used|penmanship|ink|graphs?|pairings?|pitchside|sparks)\b",
     re.IGNORECASE,
 )
 
@@ -78,19 +67,21 @@ HEADERS = {
 }
 
 
-def url_year(url: str) -> int:
-    years = [int(y) for y in YEAR_RE.findall((url or "").replace("-", " "))]
-    return max(years) if years else 0
+def clean_cmp_set_name(raw: str) -> str:
+    s = ac.clean_set_name(raw)
+    s = re.sub(r"(?i)^(?:prices\s+for|checklist(?:\s*:\s*|\s+for))\s*", "", s).strip()
+    s = re.sub(r"(?i)\s+(?:soccer\s+cards|soccer|card\s+prices|price\s+guide|checklist)$", "", s).strip()
+    s = re.sub(r"(?i)\s+soccer$", "", s).strip()
+    return re.sub(r"\s+", " ", s).strip()
 
 
-def is_cf_blocked(status: int, html: str) -> bool:
-    if status in (403, 429, 503):
-        return True
-    low = (html or "").lower()
+def is_market_label(sold_date: str) -> bool:
+    sd = (sold_date or "").lower()
     return (
-        "cf-turnstile" in low
-        or "challenges.cloudflare.com" in low
-        or "<title>just a moment" in low
+        MARKET_LABEL.lower() in sd
+        or "gi\u00e3\u00a1" in sd
+        or "th\u00e1\u00bb" in sd
+        or "market price" in sd
     )
 
 
@@ -106,7 +97,53 @@ def has_real_ebay(entry) -> bool:
         if isinstance(s, dict)
     )
 
-def load_auto_consoles(path: str) -> list[str]:
+
+def url_year(url: str) -> int:
+    years = [int(y) for y in YEAR_RE.findall((url or "").replace("-", " "))]
+    return max(years) if years else 0
+
+
+def is_select_url(url: str) -> bool:
+    return "panini-select" in (url or "").lower()
+
+
+def console_slug(url: str) -> str:
+    parts = [p for p in urlparse(url or "").path.lower().split("/") if p]
+    if len(parts) >= 2 and parts[0] == "console":
+        return parts[1]
+    return ""
+
+
+def game_to_console_slug(card_url: str) -> str:
+    parts = [p for p in urlparse(card_url or "").path.lower().split("/") if p]
+    if len(parts) >= 3 and parts[0] == "game":
+        return parts[1]
+    return ""
+
+
+def is_cf_blocked(status: int, html: str) -> bool:
+    if status in (403, 429, 503):
+        return True
+    low = (html or "").lower()
+    return (
+        "cf-turnstile" in low
+        or "challenges.cloudflare.com" in low
+        or "<title>just a moment" in low
+    )
+
+
+def allow_console(url: str) -> bool:
+    sel = is_select_url(url)
+    if BRAND_FILTER == "select" and not sel:
+        return False
+    if BRAND_FILTER == "cmp" and sel:
+        return False
+    min_y = SELECT_MIN_YEAR if sel else MIN_YEAR
+    y = url_year(url)
+    return y >= min_y if y > 0 else True
+
+
+def load_console_file(path: str) -> list[str]:
     out = []
     if not os.path.exists(path):
         return out
@@ -118,7 +155,7 @@ def load_auto_consoles(path: str) -> list[str]:
                 continue
             if not urlparse(u).path.lower().startswith("/console/soccer-cards-"):
                 continue
-            if u not in seen and url_year(u) >= MIN_YEAR:
+            if u not in seen and allow_console(u):
                 seen.add(u)
                 out.append(u)
     return out
@@ -131,8 +168,8 @@ def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str, bool
             html = r.text or ""
             if r.status_code in (429, 503):
                 ra = (r.headers.get("Retry-After") or "").strip()
-                wait = int(ra) if ra.isdigit() else 12 * attempt
-                wait = max(5, min(wait, 90))
+                wait = int(ra) if ra.isdigit() else 15 * attempt
+                wait = max(6, min(wait, 90))
                 if attempt < 4:
                     print(f"  [{r.status_code}] Cho {wait}s thu lai ({attempt}/4): {url}", flush=True)
                     time.sleep(wait)
@@ -179,6 +216,7 @@ def scrape_console(
             seen_urls.add(it["url"])
             added_raw += 1
             raw_total += 1
+            it["console_url"] = console_url
             if hits_only:
                 if it["card_type"] in HIT_TYPES:
                     kept.append(it)
@@ -238,6 +276,7 @@ def load_existing_checklist() -> dict[str, dict]:
     except Exception:
         return {}
 
+
 def save_checklist(by_url: dict[str, dict]) -> list[dict]:
     all_items = sorted(
         by_url.values(),
@@ -260,7 +299,8 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
         url0 = ""
         if isinstance(sales, list) and sales and isinstance(sales[0], dict):
             url0 = sales[0].get("url") or ""
-        if k.lower().startswith("prices for ") and url0 in clean_urls:
+        low_k = k.lower()
+        if (low_k.startswith("prices for ") or low_k.startswith("checklist:")) and url0 in clean_urls:
             del data[k]
             cleaned_old += 1
             continue
@@ -313,31 +353,75 @@ def save_prices(all_items: list[dict]) -> tuple[int, int, float]:
     )
     return seeded, len(data), size_mb
 
+
 def main() -> None:
-    targets: list[tuple[str, bool]] = []
-    for u in load_auto_consoles(SETS_FILE):
-        targets.append((u, False))
+    start_ts = time.time()
+    by_url = load_existing_checklist()
+    synced_slugs: Counter = Counter()
+    for it in by_url.values():
+        s = console_slug(it.get("console_url", "")) or game_to_console_slug(it.get("url", ""))
+        if s:
+            synced_slugs[s] += 1
+
+    raw_targets: list[tuple[str, bool]] = []
+    seen_targets: set[str] = set()
+    for u in load_console_file(SETS_FILE):
+        if u not in seen_targets:
+            seen_targets.add(u)
+            raw_targets.append((u, False))
+    for u in load_console_file(SELECT_FALLBACK_FILE):
+        if u not in seen_targets:
+            seen_targets.add(u)
+            raw_targets.append((u, True))
     if INCLUDE_MAIN:
-        seen = {u for u, _ in targets}
         for u in MAIN_CONSOLES_2025_2026:
-            if u not in seen and url_year(u) >= MIN_YEAR:
-                seen.add(u)
-                targets.append((u, True))
+            if u not in seen_targets and allow_console(u):
+                seen_targets.add(u)
+                raw_targets.append((u, True))
+
+    # Uu tien bo chua co trong kho va Panini Select len truoc
+    raw_targets.sort(
+        key=lambda item: (
+            1 if synced_slugs[console_slug(item[0])] > 0 else 0,
+            0 if is_select_url(item[0]) else 1,
+            1 if item[1] else 0,
+            -url_year(item[0]),
+            item[0],
+        )
+    )
 
     print(
-        f"[*] Bat dau sync CMP (MIN_YEAR={MIN_YEAR}, INCLUDE_MAIN={INCLUDE_MAIN}, DELAY={DELAY_SEC}s) "
-        f"| tong console: {len(targets)}",
+        f"[*] Bat dau sync (BRAND={BRAND_FILTER}, CMP_MIN_YEAR={MIN_YEAR}, "
+        f"SELECT_MIN_YEAR={SELECT_MIN_YEAR}, SKIP_SYNCED={SKIP_SYNCED}, DELAY={DELAY_SEC}s) "
+        f"| tong console muc tieu: {len(raw_targets)}",
         flush=True,
     )
 
-    by_url = load_existing_checklist()
     session = requests.Session()
     blocked_list = []
+    cached_skipped = 0
 
     try:
-        for idx, (url, hits_only) in enumerate(targets, 1):
-            mode = "HIT_ONLY" if hits_only else "AUTO_SET"
-            print(f"[{idx}/{len(targets)}] ({mode}) {url}", flush=True)
+        for idx, (url, hits_only) in enumerate(raw_targets, 1):
+            if time.time() - start_ts > MAX_RUNTIME_SEC:
+                print(
+                    f"[!] Da chay {int(time.time() - start_ts)}s, dung som an toan de luu Git.",
+                    flush=True,
+                )
+                break
+
+            slug = console_slug(url)
+            if SKIP_SYNCED and synced_slugs[slug] > 0:
+                cached_skipped += 1
+                print(
+                    f"[{idx}/{len(raw_targets)}] (DA_CO {synced_slugs[slug]} the) {url}",
+                    flush=True,
+                )
+                continue
+
+            tag = "SELECT" if is_select_url(url) else "CMP"
+            mode = f"{tag}_HIT_ONLY" if hits_only else f"{tag}_SET"
+            print(f"[{idx}/{len(raw_targets)}] ({mode}) {url}", flush=True)
             set_name, kept, raw_total, blocked, diag_count, diag_samples = scrape_console(
                 session, url, hits_only
             )
@@ -361,10 +445,23 @@ def main() -> None:
         all_items = save_checklist(by_url)
         seeded, total_keys, size_mb = save_prices(all_items)
 
-    print("\n[+] HOAN TAT SYNC CMP!", flush=True)
+    select_items = [
+        it for it in all_items
+        if "select" in (it.get("set_name") or "").lower()
+    ]
+    select_priced = sum(1 for it in select_items if (it.get("market_price_usd") or 0) > 0)
+
+    print("\n[+] HOAN TAT SYNC CMP + PANINI SELECT!", flush=True)
+    print(f"    - Da bo qua console co san trong kho: {cached_skipped}", flush=True)
     print(f"    - Tong checklist_cmp.json: {len(all_items)} the", flush=True)
-    print(f"    - Phan loai: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
-    print(f"    - Seeded/cap nhat gia Ungraded: {seeded} the", flush=True)
+    print(f"    - Phan loai chung: {dict(Counter(it['card_type'] for it in all_items))}", flush=True)
+    print(
+        f"    - Rieng Panini Select: {len(select_items)} the "
+        f"(co gia Ungraded: {select_priced}) | "
+        f"phan loai: {dict(Counter(it['card_type'] for it in select_items))}",
+        flush=True,
+    )
+    print(f"    - Seeded/cap nhat gia Ungraded vao kho: {seeded} the", flush=True)
     print(f"    - Tong kho latest_prices.json: {total_keys} the ({size_mb:.2f} MB)", flush=True)
     if blocked_list:
         print(f"    - Console bi chan/429 ({len(blocked_list)}):", flush=True)

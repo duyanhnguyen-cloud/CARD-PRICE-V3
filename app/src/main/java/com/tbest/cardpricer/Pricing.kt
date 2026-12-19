@@ -148,8 +148,8 @@ object QueryBuilder {
             Regex("""\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b"""),
             " "
         )
-        val autoHit = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
-        val patchHit = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val autoHit = Regex("""\b(?:autos?|autographs?|autographed|signed|signatures?|penmanship|international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
+        val patchHit = Regex("""\b(?:patch(?:es)?|relics?|jerseys?|memorabilia|mem|swatch(?:es)?|materials?|game[- ]?used|match[- ]?worn|player[- ]?worn|rpa(?!\s*[-]?\s*\d))\b""").find(hitCleaned)?.value
         val hitParts = LinkedHashSet<String>()
         if (autoHit != null) hitParts.addAll(autoHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })
         if (patchHit != null) hitParts.addAll(patchHit.split(Regex("""[\s-]+""")).filter { it.isNotEmpty() })

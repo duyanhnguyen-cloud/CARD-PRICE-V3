@@ -49,20 +49,26 @@ LOT_RE = re.compile(
 AUTO_RE = re.compile(
     r"\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
     r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|"
-    r"international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d))\b",
+    r"international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|"
+    r"rpa(?!\s*[-]?\s*\d))\b",
     re.IGNORECASE,
 )
 PATCH_RE = re.compile(
-    r"\b(?:relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|"
-    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?|rpa(?!\s*[-]?\s*\d))\b",
+    r"(?:\b(?:relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?|rpa(?!\s*[-]?\s*\d))\b|"
+    r"\bpanini\s+select\b.*?\b(?:double\s+team|sparks)\b|"
+    r"\b(?:double\s+team|sparks)\b.*?\bpanini\s+select\b)",
     re.IGNORECASE,
 )
 AUTO_RELIC_RE = re.compile(
-    r"\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
+    r"(?:\b(?:autos?|autographs?|autographed|signed|signatures?(?!\s+style)|"
     r"relics?|patch(?:es)?|jerseys?|memorabilia|swatch(?:es)?|"
     r"cut\s+signatures?|dual\s+autos?|triple\s+autos?|penmanship|"
-    r"international\s+ink|global\s+graphs?|rpa(?!\s*[-]?\s*\d)|"
-    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?)\b",
+    r"international\s+ink|global\s+graphs?|select\s+pairings?|pitchside|"
+    r"rpa(?!\s*[-]?\s*\d)|"
+    r"game[- ]?used|match[- ]?worn|player[- ]?worn|materials?)\b|"
+    r"\bpanini\s+select\b.*?\b(?:double\s+team|sparks)\b|"
+    r"\b(?:double\s+team|sparks)\b.*?\bpanini\s+select\b)",
     re.IGNORECASE,
 )
 INSERT_RE = re.compile(
@@ -309,7 +315,8 @@ def classify_card_type(title: str, set_name: str = "", is_scp_title: bool = Fals
     if LOT_RE.search(check):
         return "lot"
     hit_check = re.sub(
-        r"\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b",
+        r"(?:\[\s*(?:white|red|blue|black|yellow|green|striped|alternate|home|away|third)\s+jerseys?\s*\]|"
+        r"\b(?:signature\s+style|(?:facsimile|printed|replica)\s+(?:autos?|autographs?|signatures?)|unsigned|no\s+(?:autos?|autographs?))\b)",
         " ",
         check,
         flags=re.IGNORECASE,
