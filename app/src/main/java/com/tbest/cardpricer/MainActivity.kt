@@ -28,6 +28,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -797,7 +798,7 @@ class MainActivity : ComponentActivity() {
                 text = title
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
-                setPadding(dp(12), dp(4), dp(12), dp(4))
+                setPadding(dp(10), dp(4), dp(10), dp(4))
                 minHeight = dp(48)
                 gravity = Gravity.CENTER
                 setOnClickListener {
@@ -829,7 +830,7 @@ class MainActivity : ComponentActivity() {
         val qGrand = qParent?.parent as? LinearLayout
         if (qParent != null && qParent.orientation == LinearLayout.HORIZONTAL && qGrand != null) {
             val idx = qGrand.indexOfChild(qParent)
-            qGrand.addView(chipRow, idx + 1, LinearLayout.LayoutParams(
+            qGrand.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }, idx + 1, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(8) })
             qGrand.addView(smartSuggestBox, idx + 2, LinearLayout.LayoutParams(
@@ -837,14 +838,14 @@ class MainActivity : ComponentActivity() {
             ).apply { topMargin = dp(6) })
         } else if (qParent != null && qParent.orientation == LinearLayout.VERTICAL) {
             val idx = qParent.indexOfChild(queryInput)
-            qParent.addView(chipRow, idx + 1, LinearLayout.LayoutParams(
+            qParent.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }, idx + 1, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(8) })
             qParent.addView(smartSuggestBox, idx + 2, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(6) })
         } else {
-            root.addView(chipRow, 0, LinearLayout.LayoutParams(
+            root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }, 0, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(8) })
             root.addView(smartSuggestBox, 1, LinearLayout.LayoutParams(
