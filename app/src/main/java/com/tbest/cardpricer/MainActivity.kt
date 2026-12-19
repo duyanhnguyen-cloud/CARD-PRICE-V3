@@ -161,7 +161,10 @@ class MainActivity : ComponentActivity() {
                 setImageResource(resId)
                 adjustViewBounds = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(148))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             })
         }
         return banner
@@ -232,6 +235,7 @@ class MainActivity : ComponentActivity() {
         root.addView(label("Định giá thẻ", 24f, true, "#1C211D"))
         root.addView(label("Tra cứu giao dịch đã bán để ước tính giá.", 14f, false, "#5F665F"))
 
+        root.addView(buildShopeeBanner(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
         val card1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(18), 0, 0)
