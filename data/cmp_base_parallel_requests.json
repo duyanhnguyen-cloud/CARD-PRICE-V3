@@ -1,0 +1,4936 @@
+{
+  "sets_count": 41,
+  "years": [
+    "2015",
+    "2024",
+    "2025",
+    "2026"
+  ],
+  "types": [
+    "base",
+    "numbered",
+    "parallel"
+  ],
+  "requests": [
+    {
+      "key": "2015|bowman|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Bowman",
+      "status": "pending"
+    },
+    {
+      "key": "2015|bowman|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Bowman /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|bowman|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Bowman refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chrome|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Chrome",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chrome|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Chrome /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chrome|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Chrome refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chronicles|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Chronicles",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chronicles|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Chronicles /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|chronicles|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Chronicles refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|donruss|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Donruss",
+      "status": "pending"
+    },
+    {
+      "key": "2015|donruss|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Donruss /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|donruss|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Donruss refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|dynasty|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Dynasty",
+      "status": "pending"
+    },
+    {
+      "key": "2015|dynasty|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Dynasty /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|dynasty|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Dynasty refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|finest|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Finest",
+      "status": "pending"
+    },
+    {
+      "key": "2015|finest|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Finest /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|finest|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Finest refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|immaculate|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Immaculate",
+      "status": "pending"
+    },
+    {
+      "key": "2015|immaculate|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Immaculate /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|immaculate|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Immaculate refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|impeccable|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Impeccable",
+      "status": "pending"
+    },
+    {
+      "key": "2015|impeccable|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Impeccable /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|impeccable|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Impeccable refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|merlin|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Merlin",
+      "status": "pending"
+    },
+    {
+      "key": "2015|merlin|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Merlin /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|merlin|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Merlin refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|mosaic|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Mosaic",
+      "status": "pending"
+    },
+    {
+      "key": "2015|mosaic|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Mosaic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|mosaic|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Mosaic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|museum|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Museum",
+      "status": "pending"
+    },
+    {
+      "key": "2015|museum|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Museum /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|museum|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Museum refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|national treasures|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 National Treasures",
+      "status": "pending"
+    },
+    {
+      "key": "2015|national treasures|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 National Treasures /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|national treasures|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 National Treasures refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|noir|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Noir",
+      "status": "pending"
+    },
+    {
+      "key": "2015|noir|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Noir /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|noir|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Noir refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|obsidian|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Obsidian",
+      "status": "pending"
+    },
+    {
+      "key": "2015|obsidian|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Obsidian /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|obsidian|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Obsidian refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|optic|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Optic",
+      "status": "pending"
+    },
+    {
+      "key": "2015|optic|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Optic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|optic|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Optic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|origins|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Origins",
+      "status": "pending"
+    },
+    {
+      "key": "2015|origins|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Origins /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|origins|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Origins refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa penmanship soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa penmanship soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa penmanship soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa signature soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa signature soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 panini prizm fifa signature soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome bundesliga autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome bundesliga autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome bundesliga autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome mls autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome mls autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome mls autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome premier league autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome premier league autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome premier league autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome sapphire mls autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome sapphire mls autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome sapphire mls autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa black lazer autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa black lazer autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa black lazer autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa legends autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa legends autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa legends autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa road to glory autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa road to glory autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps chrome uefa road to glory autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps merlin uefa autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps merlin uefa autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2025 Topps Merlin UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2025 topps merlin uefa autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2025 Topps Merlin UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa 2012 throwback signature soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa 2012 throwback signature soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa 2012 throwback signature soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa global graphs soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa global graphs soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa global graphs soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa international ink soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa international ink soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA International Ink Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa international ink soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA International Ink Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa penmanship soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa penmanship soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa penmanship soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature moments soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature moments soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature moments soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature soccer|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature soccer|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 panini prizm fifa signature soccer|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome mls autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome mls autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome mls autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome premier league autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome premier league autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps chrome premier league autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps merlin premier league autograph soccer|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps merlin premier league autograph soccer|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prices for 2026 Topps Merlin Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prices for 2026 topps merlin premier league autograph soccer|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prices for 2026 Topps Merlin Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prizm|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Prizm",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prizm|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Prizm /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|prizm|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Prizm refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|revolution|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Revolution",
+      "status": "pending"
+    },
+    {
+      "key": "2015|revolution|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Revolution /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|revolution|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Revolution refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|select|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Select",
+      "status": "pending"
+    },
+    {
+      "key": "2015|select|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Select /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|select|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Select refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|spectra|base",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Spectra",
+      "status": "pending"
+    },
+    {
+      "key": "2015|spectra|numbered",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Spectra /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|spectra|parallel",
+      "year": "2015",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Spectra refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2015|topps|base",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2015 Topps",
+      "status": "pending"
+    },
+    {
+      "key": "2015|topps|numbered",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2015 Topps /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2015|topps|parallel",
+      "year": "2015",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2015 Topps refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|bowman|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Bowman",
+      "status": "pending"
+    },
+    {
+      "key": "2024|bowman|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Bowman /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|bowman|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Bowman refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chrome|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Chrome",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chrome|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Chrome /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chrome|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Chrome refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chronicles|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Chronicles",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chronicles|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Chronicles /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|chronicles|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Chronicles refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|donruss|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Donruss",
+      "status": "pending"
+    },
+    {
+      "key": "2024|donruss|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Donruss /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|donruss|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Donruss refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|dynasty|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Dynasty",
+      "status": "pending"
+    },
+    {
+      "key": "2024|dynasty|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Dynasty /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|dynasty|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Dynasty refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|finest|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Finest",
+      "status": "pending"
+    },
+    {
+      "key": "2024|finest|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Finest /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|finest|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Finest refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|immaculate|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Immaculate",
+      "status": "pending"
+    },
+    {
+      "key": "2024|immaculate|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Immaculate /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|immaculate|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Immaculate refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|impeccable|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Impeccable",
+      "status": "pending"
+    },
+    {
+      "key": "2024|impeccable|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Impeccable /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|impeccable|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Impeccable refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|merlin|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Merlin",
+      "status": "pending"
+    },
+    {
+      "key": "2024|merlin|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Merlin /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|merlin|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Merlin refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|mosaic|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Mosaic",
+      "status": "pending"
+    },
+    {
+      "key": "2024|mosaic|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Mosaic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|mosaic|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Mosaic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|museum|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Museum",
+      "status": "pending"
+    },
+    {
+      "key": "2024|museum|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Museum /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|museum|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Museum refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|national treasures|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 National Treasures",
+      "status": "pending"
+    },
+    {
+      "key": "2024|national treasures|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 National Treasures /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|national treasures|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 National Treasures refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|noir|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Noir",
+      "status": "pending"
+    },
+    {
+      "key": "2024|noir|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Noir /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|noir|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Noir refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|obsidian|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Obsidian",
+      "status": "pending"
+    },
+    {
+      "key": "2024|obsidian|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Obsidian /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|obsidian|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Obsidian refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|optic|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Optic",
+      "status": "pending"
+    },
+    {
+      "key": "2024|optic|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Optic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|optic|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Optic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|origins|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Origins",
+      "status": "pending"
+    },
+    {
+      "key": "2024|origins|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Origins /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|origins|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Origins refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa penmanship soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa penmanship soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa penmanship soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa signature soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa signature soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 panini prizm fifa signature soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome bundesliga autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome bundesliga autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome bundesliga autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome mls autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome mls autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome mls autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome premier league autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome premier league autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome premier league autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome sapphire mls autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome sapphire mls autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome sapphire mls autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa black lazer autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa black lazer autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa black lazer autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa legends autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa legends autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa legends autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa road to glory autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa road to glory autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps chrome uefa road to glory autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps merlin uefa autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps merlin uefa autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2025 Topps Merlin UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2025 topps merlin uefa autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2025 Topps Merlin UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa 2012 throwback signature soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa 2012 throwback signature soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa 2012 throwback signature soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa global graphs soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa global graphs soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa global graphs soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa international ink soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa international ink soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA International Ink Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa international ink soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA International Ink Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa penmanship soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa penmanship soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa penmanship soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature moments soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature moments soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature moments soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature soccer|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature soccer|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 panini prizm fifa signature soccer|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome mls autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome mls autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome mls autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome premier league autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome premier league autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps chrome premier league autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps merlin premier league autograph soccer|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps merlin premier league autograph soccer|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prices for 2026 Topps Merlin Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prices for 2026 topps merlin premier league autograph soccer|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prices for 2026 Topps Merlin Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prizm|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Prizm",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prizm|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Prizm /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|prizm|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Prizm refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|revolution|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Revolution",
+      "status": "pending"
+    },
+    {
+      "key": "2024|revolution|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Revolution /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|revolution|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Revolution refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|select|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Select",
+      "status": "pending"
+    },
+    {
+      "key": "2024|select|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Select /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|select|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Select refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|spectra|base",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Spectra",
+      "status": "pending"
+    },
+    {
+      "key": "2024|spectra|numbered",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Spectra /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|spectra|parallel",
+      "year": "2024",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Spectra refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2024|topps|base",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2024 Topps",
+      "status": "pending"
+    },
+    {
+      "key": "2024|topps|numbered",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2024 Topps /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2024|topps|parallel",
+      "year": "2024",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2024 Topps refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|bowman|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Bowman",
+      "status": "pending"
+    },
+    {
+      "key": "2025|bowman|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Bowman /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|bowman|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Bowman refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chrome|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Chrome",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chrome|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Chrome /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chrome|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Chrome refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chronicles|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Chronicles",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chronicles|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Chronicles /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|chronicles|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Chronicles refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|donruss|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Donruss",
+      "status": "pending"
+    },
+    {
+      "key": "2025|donruss|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Donruss /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|donruss|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Donruss refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|dynasty|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Dynasty",
+      "status": "pending"
+    },
+    {
+      "key": "2025|dynasty|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Dynasty /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|dynasty|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Dynasty refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|finest|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Finest",
+      "status": "pending"
+    },
+    {
+      "key": "2025|finest|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Finest /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|finest|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Finest refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|immaculate|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Immaculate",
+      "status": "pending"
+    },
+    {
+      "key": "2025|immaculate|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Immaculate /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|immaculate|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Immaculate refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|impeccable|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Impeccable",
+      "status": "pending"
+    },
+    {
+      "key": "2025|impeccable|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Impeccable /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|impeccable|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Impeccable refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|merlin|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Merlin",
+      "status": "pending"
+    },
+    {
+      "key": "2025|merlin|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Merlin /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|merlin|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Merlin refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|mosaic|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Mosaic",
+      "status": "pending"
+    },
+    {
+      "key": "2025|mosaic|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Mosaic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|mosaic|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Mosaic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|museum|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Museum",
+      "status": "pending"
+    },
+    {
+      "key": "2025|museum|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Museum /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|museum|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Museum refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|national treasures|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 National Treasures",
+      "status": "pending"
+    },
+    {
+      "key": "2025|national treasures|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 National Treasures /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|national treasures|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 National Treasures refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|noir|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Noir",
+      "status": "pending"
+    },
+    {
+      "key": "2025|noir|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Noir /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|noir|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Noir refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|obsidian|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Obsidian",
+      "status": "pending"
+    },
+    {
+      "key": "2025|obsidian|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Obsidian /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|obsidian|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Obsidian refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|optic|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Optic",
+      "status": "pending"
+    },
+    {
+      "key": "2025|optic|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Optic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|optic|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Optic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|origins|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Origins",
+      "status": "pending"
+    },
+    {
+      "key": "2025|origins|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Origins /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|origins|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Origins refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa penmanship soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa penmanship soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa penmanship soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa signature soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa signature soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 panini prizm fifa signature soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome bundesliga autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome bundesliga autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome bundesliga autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome mls autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome mls autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome mls autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome premier league autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome premier league autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome premier league autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome sapphire mls autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome sapphire mls autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome sapphire mls autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa black lazer autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa black lazer autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa black lazer autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa legends autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa legends autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa legends autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa road to glory autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa road to glory autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps chrome uefa road to glory autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps merlin uefa autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps merlin uefa autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2025 Topps Merlin UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2025 topps merlin uefa autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2025 Topps Merlin UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa 2012 throwback signature soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa 2012 throwback signature soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa 2012 throwback signature soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa global graphs soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa global graphs soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa global graphs soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa international ink soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa international ink soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA International Ink Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa international ink soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA International Ink Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa penmanship soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa penmanship soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa penmanship soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature moments soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature moments soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature moments soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature soccer|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature soccer|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 panini prizm fifa signature soccer|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome mls autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome mls autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome mls autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome premier league autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome premier league autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps chrome premier league autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps merlin premier league autograph soccer|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps merlin premier league autograph soccer|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prices for 2026 Topps Merlin Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prices for 2026 topps merlin premier league autograph soccer|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prices for 2026 Topps Merlin Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prizm|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Prizm",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prizm|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Prizm /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|prizm|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Prizm refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|revolution|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Revolution",
+      "status": "pending"
+    },
+    {
+      "key": "2025|revolution|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Revolution /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|revolution|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Revolution refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|select|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Select",
+      "status": "pending"
+    },
+    {
+      "key": "2025|select|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Select /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|select|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Select refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|spectra|base",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Spectra",
+      "status": "pending"
+    },
+    {
+      "key": "2025|spectra|numbered",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Spectra /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|spectra|parallel",
+      "year": "2025",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Spectra refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2025|topps|base",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2025 Topps",
+      "status": "pending"
+    },
+    {
+      "key": "2025|topps|numbered",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2025 Topps /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2025|topps|parallel",
+      "year": "2025",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2025 Topps refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|bowman|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Bowman",
+      "status": "pending"
+    },
+    {
+      "key": "2026|bowman|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Bowman /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|bowman|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Bowman",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Bowman refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chrome|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Chrome",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chrome|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Chrome /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chrome|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chrome",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Chrome refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chronicles|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Chronicles",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chronicles|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Chronicles /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|chronicles|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Chronicles",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Chronicles refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|donruss|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Donruss",
+      "status": "pending"
+    },
+    {
+      "key": "2026|donruss|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Donruss /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|donruss|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Donruss",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Donruss refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|dynasty|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Dynasty",
+      "status": "pending"
+    },
+    {
+      "key": "2026|dynasty|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Dynasty /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|dynasty|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Dynasty",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Dynasty refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|finest|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Finest",
+      "status": "pending"
+    },
+    {
+      "key": "2026|finest|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Finest /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|finest|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Finest",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Finest refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|immaculate|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Immaculate",
+      "status": "pending"
+    },
+    {
+      "key": "2026|immaculate|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Immaculate /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|immaculate|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Immaculate",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Immaculate refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|impeccable|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Impeccable",
+      "status": "pending"
+    },
+    {
+      "key": "2026|impeccable|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Impeccable /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|impeccable|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Impeccable",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Impeccable refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|merlin|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Merlin",
+      "status": "pending"
+    },
+    {
+      "key": "2026|merlin|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Merlin /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|merlin|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Merlin",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Merlin refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|mosaic|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Mosaic",
+      "status": "pending"
+    },
+    {
+      "key": "2026|mosaic|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Mosaic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|mosaic|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Mosaic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Mosaic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|museum|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Museum",
+      "status": "pending"
+    },
+    {
+      "key": "2026|museum|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Museum /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|museum|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Museum",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Museum refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|national treasures|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 National Treasures",
+      "status": "pending"
+    },
+    {
+      "key": "2026|national treasures|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 National Treasures /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|national treasures|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "National Treasures",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 National Treasures refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|noir|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Noir",
+      "status": "pending"
+    },
+    {
+      "key": "2026|noir|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Noir /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|noir|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Noir",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Noir refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|obsidian|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Obsidian",
+      "status": "pending"
+    },
+    {
+      "key": "2026|obsidian|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Obsidian /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|obsidian|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Obsidian",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Obsidian refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|optic|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Optic",
+      "status": "pending"
+    },
+    {
+      "key": "2026|optic|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Optic /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|optic|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Optic",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Optic refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|origins|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Origins",
+      "status": "pending"
+    },
+    {
+      "key": "2026|origins|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Origins /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|origins|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Origins",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Origins refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa penmanship soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa penmanship soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa penmanship soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa signature soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa signature soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 panini prizm fifa signature soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2025 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome bundesliga autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome bundesliga autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome bundesliga autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Bundesliga Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome Bundesliga Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome mls autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome mls autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome mls autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome premier league autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome premier league autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome premier league autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome sapphire mls autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome sapphire mls autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome sapphire mls autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome Sapphire MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa black lazer autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa black lazer autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa black lazer autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Black Lazer Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa legends autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa legends autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa legends autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Legends Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa road to glory autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa road to glory autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps chrome uefa road to glory autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Chrome UEFA Road to Glory Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps merlin uefa autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps merlin uefa autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2025 Topps Merlin UEFA Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2025 topps merlin uefa autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2025 Topps Merlin UEFA Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2025 Topps Merlin UEFA Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa 2012 throwback signature soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa 2012 throwback signature soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa 2012 throwback signature soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA 2012 Throwback Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa global graphs soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa global graphs soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa global graphs soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Global Graphs Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Global Graphs Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa international ink soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa international ink soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA International Ink Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa international ink soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA International Ink Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA International Ink Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa penmanship soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa penmanship soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Penmanship Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa penmanship soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Penmanship Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Penmanship Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature moments soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature moments soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature moments soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Moments Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Moments Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature soccer|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature soccer|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 panini prizm fifa signature soccer|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prices for 2026 Panini Prizm FIFA Signature Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Panini Prizm FIFA Signature Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome mls autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome mls autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Topps Chrome MLS Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome mls autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome MLS Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Topps Chrome MLS Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome premier league autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome premier league autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Topps Chrome Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps chrome premier league autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Chrome Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Topps Chrome Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps merlin premier league autograph soccer|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps merlin premier league autograph soccer|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prices for 2026 Topps Merlin Premier League Autograph Soccer /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prices for 2026 topps merlin premier league autograph soccer|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Prices for 2026 Topps Merlin Premier League Autograph Soccer",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prices for 2026 Topps Merlin Premier League Autograph Soccer refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prizm|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Prizm",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prizm|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Prizm /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|prizm|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Prizm",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Prizm refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|revolution|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Revolution",
+      "status": "pending"
+    },
+    {
+      "key": "2026|revolution|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Revolution /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|revolution|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Revolution",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Revolution refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|select|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Select",
+      "status": "pending"
+    },
+    {
+      "key": "2026|select|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Select /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|select|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Select",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Select refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|spectra|base",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Spectra",
+      "status": "pending"
+    },
+    {
+      "key": "2026|spectra|numbered",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Spectra /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|spectra|parallel",
+      "year": "2026",
+      "brand": "panini",
+      "set": "Spectra",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Spectra refractor prizm Mojo wave",
+      "status": "pending"
+    },
+    {
+      "key": "2026|topps|base",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "base",
+      "label": "Base",
+      "query": "2026 Topps",
+      "status": "pending"
+    },
+    {
+      "key": "2026|topps|numbered",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "numbered",
+      "label": "Numbered",
+      "query": "2026 Topps /99 /49 /25 /10 /1",
+      "status": "pending"
+    },
+    {
+      "key": "2026|topps|parallel",
+      "year": "2026",
+      "brand": "topps",
+      "set": "Topps",
+      "card_type": "parallel",
+      "label": "Parallel",
+      "query": "2026 Topps refractor prizm Mojo wave",
+      "status": "pending"
+    }
+  ]
+}

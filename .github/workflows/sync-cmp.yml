@@ -52,7 +52,8 @@ jobs:
         run: |
           python -m py_compile bot.py discover_cmp_auto_patch.py sync_cmp_requests.py
           python discover_cmp_auto_patch.py
-          python sync_cmp_requests.py
+          python expand_base_parallel_cmp.py
+        python sync_cmp_requests.py
 
       - name: Save sets, sync state, checklist_cmp.json and latest_prices.json
         run: |
