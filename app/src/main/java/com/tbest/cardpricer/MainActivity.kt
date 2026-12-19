@@ -113,39 +113,44 @@ class MainActivity : ComponentActivity() {
             textSize = 14f
             isAllCaps = false
             setTextColor(Color.parseColor(textHex))
-            background = roundedBg(bgHex, null, 10)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            val shape = roundedBg(bgHex, null, 8)
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.parseColor("#26383B36")),
+                shape,
+                roundedBg("#FFFFFF", null, 8)
+            )
+            minHeight = dp(48)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnClickListener { onClick() }
         }
 
     private fun buildUi(): View {
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#F3F4F6"))
+            setBackgroundColor(Color.parseColor("#F7F7F5"))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(28))
+            setPadding(dp(20), dp(16), dp(20), dp(28))
         }
 
-        root.addView(label("Định Giá Thẻ Tự Động", 21f, true, "#111827"))
-        root.addView(label("Chụp ảnh thẻ → Nhận diện hình ảnh & chữ chuẩn xác → Định giá theo 5–10 Last Sold", 13f, false, "#4B5563"))
+        root.addView(label("Định giá thẻ", 24f, true, "#1C211D"))
+        root.addView(label("Tra cứu giao dịch đã bán để ước tính giá.", 14f, false, "#5F665F"))
 
-        // Khối 1: Camera & Nhận diện hình ảnh
         val card1 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg("#FFFFFF", "#E5E7EB", 14)
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setPadding(0, dp(18), 0, 0)
         }
         val card1Params = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) }
+        )
+        card1.addView(label("Ảnh thẻ", 17f, true, "#1C211D"))
 
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnParamsLeft = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) }
         val btnParamsRight = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) }
 
-        btnRow.addView(styledButton("📷 Chụp ảnh thẻ", "#2563EB") { launchCamera() }, btnParamsLeft)
-        btnRow.addView(styledButton("🖼️ Chọn ảnh có sẵn", "#4B5563") { pickImage.launch("image/*") }, btnParamsRight)
+        btnRow.addView(styledButton("Chụp ảnh", "#E8EAE6", "#28312A") { launchCamera() }, btnParamsLeft)
+        btnRow.addView(styledButton("Chọn ảnh", "#E8EAE6", "#28312A") { pickImage.launch("image/*") }, btnParamsRight)
         card1.addView(btnRow)
 
         preview = ImageView(this).apply {
@@ -158,7 +163,7 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
 
-        visualScanBtn = styledButton("👁️ Nhận diện lại bằng AI (Vision)", "#7C3AED") {
+        visualScanBtn = styledButton("Nhận diện lại bằng Vision AI", "#E8EAE6", "#28312A") {
             runInAppVisualRecognition()
         }.apply {
             visibility = View.GONE
@@ -175,34 +180,34 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
 
-        ocrLabel = label("Bấm 'Chụp ảnh thẻ' để nhận diện tự động.", 13f, false, "#6B7280")
-        card1.addView(ocrLabel)
+        ocrLabel = label("", 13f, false, "#5F665F")
+        card1.addView(ocrLabel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(4) })
         root.addView(card1, card1Params)
 
-        // Khối 2: Từ khóa & Định giá
         val card2 = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg("#FFFFFF", "#E5E7EB", 14)
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setPadding(0, dp(22), 0, 0)
         }
         val card2Params = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) }
+        )
 
-        card2.addView(label("Tên thẻ / Từ khóa định giá:", 13f, true))
+        card2.addView(label("Tìm giao dịch", 17f, true, "#1C211D"))
 
         val queryRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         queryInput = EditText(this).apply {
-            hint = "VD: donruss lionel messi"
+            hint = "Tên thẻ hoặc từ khóa"
             inputType = InputType.TYPE_CLASS_TEXT
             textSize = 15f
-            background = roundedBg("#F9FAFB", "#D1D5DB", 8)
+            background = roundedBg("#FFFFFF", "#D5D9D3", 8)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        val clearBtn = styledButton("Xóa", "#E5E7EB", "#374151") {
+        val clearBtn = styledButton("Xóa", "#E8EAE6", "#28312A") {
             queryInput.setText("")
             queryInput.requestFocus()
         }
@@ -214,12 +219,12 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
         }
         radio5 = RadioButton(this).apply {
-            text = "5 Last Sold gần nhất"
+            text = "5 giao dịch đã bán"
             textSize = 13f
             id = View.generateViewId()
         }
         radio10 = RadioButton(this).apply {
-            text = "10 Last Sold gần nhất"
+            text = "10 giao dịch đã bán"
             textSize = 13f
             id = View.generateViewId()
         }
@@ -229,21 +234,21 @@ class MainActivity : ComponentActivity() {
         if (savedLimit == 5) radio5.isChecked = true else radio10.isChecked = true
         card2.addView(limitGroup)
 
-        card2.addView(label("Tỷ giá USD→VNĐ & % Lợi nhuận cộng thêm:", 13f, true))
+        card2.addView(label("Quy đổi và lợi nhuận", 14f, true, "#343B35"))
         val settingsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         rateInput = EditText(this).apply {
-            hint = "Tỷ giá (26000)"
+            hint = "Tỷ giá USD/VNĐ"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 14f
-            background = roundedBg("#F9FAFB", "#D1D5DB", 8)
+            background = roundedBg("#FFFFFF", "#D5D9D3", 8)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setText(prefs.getString("rate", "26000"))
         }
         marginInput = EditText(this).apply {
-            hint = "Lợi nhuận % (20)"
+            hint = "Lợi nhuận (%)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 14f
-            background = roundedBg("#F9FAFB", "#D1D5DB", 8)
+            background = roundedBg("#FFFFFF", "#D5D9D3", 8)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setText(prefs.getString("margin", "20"))
         }
@@ -251,10 +256,10 @@ class MainActivity : ComponentActivity() {
         settingsRow.addView(marginInput, btnParamsRight)
         card2.addView(settingsRow)
 
-        val searchBtn = styledButton("🔍 Định Giá Ngay", "#059669") { search() }
+        val searchBtn = styledButton("Định giá", "#386B45") { search() }
         card2.addView(searchBtn, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) })
+        ).apply { topMargin = dp(14) })
 
         root.addView(card2, card2Params)
 
@@ -268,18 +273,18 @@ class MainActivity : ComponentActivity() {
 
         resultCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg("#ECFDF5", "#6EE7B7", 14)
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBg("#EAF1E9", null, 10)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             visibility = View.GONE
         }
         val resultCardParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(14) }
 
-        resultText = label("", 15f, false, "#064E3B")
+        resultText = label("", 15f, false, "#243126")
         resultCard.addView(resultText)
 
-        copyPriceBtn = styledButton("📋 Sao chép giá gợi ý", "#047857") {
+        copyPriceBtn = styledButton("Sao chép giá gợi ý", "#E8EAE6", "#28312A") {
             if (lastSuggestedPriceText.isNotEmpty()) {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("Giá thẻ", lastSuggestedPriceText))
@@ -295,7 +300,7 @@ class MainActivity : ComponentActivity() {
         salesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(salesBox, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) })
+        ).apply { topMargin = dp(18) })
 
         setupSmartSearchUi(root)
         scroll.addView(root)
@@ -324,14 +329,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleImage(uri: Uri) {
-        ocrLabel.text = "⏳ Đang đọc file ảnh (mẹo: đặt 1 thẻ ở giữa khung)..."
+        ocrLabel.text = "Đang đọc ảnh…"
         visualResultsBox.removeAllViews()
         visualResultsBox.visibility = View.GONE
         Thread {
             val bmp = try { loadBitmap(uri) } catch (e: Exception) { null }
             runOnUiThread {
                 if (bmp == null) {
-                    ocrLabel.text = "❌ Không đọc được file ảnh này."
+                    ocrLabel.text = "Không đọc được ảnh này."
                     return@runOnUiThread
                 }
                 currentBitmap = bmp
@@ -344,21 +349,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun runOcrFallback(bmp: Bitmap) {
-        ocrLabel.text = "⏳ Đang thử đọc chữ dự phòng (OCR)..."
+        ocrLabel.text = "Đang thử nhận diện chữ (OCR)…"
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bmp, 0))
             .addOnSuccessListener { result ->
                 val query = QueryBuilder.fromOcr(result.text)
                 if (query.isNotBlank()) {
                     setQueryQuietly(query)
-                    ocrLabel.text = "ℹ️ OCR dự phòng: $query"
+                    ocrLabel.text = "Nhận diện chữ: $query"
                     search()
                 } else {
-                    ocrLabel.text = "⚠️ OCR không đọc được chữ rõ trên thẻ."
+                    ocrLabel.text = "Không nhận diện được chữ rõ trên thẻ."
                 }
             }
             .addOnFailureListener {
-                ocrLabel.text = "⚠️ OCR dự phòng gặp lỗi."
+                ocrLabel.text = "Không thể nhận diện chữ. Bạn có thể nhập tên thẻ."
             }
     }
 
@@ -370,24 +375,24 @@ class MainActivity : ComponentActivity() {
         }
 
         visualScanBtn.isEnabled = false
-        visualScanBtn.text = "⏳ Đang nhận diện thẻ bằng Vision AI..."
-        ocrLabel.text = "⏳ Đang gửi ảnh để AI phân tích hình ảnh thẻ..."
+        visualScanBtn.text = "Đang nhận diện…"
+        ocrLabel.text = "Đang nhận diện thẻ…"
         visualResultsBox.removeAllViews()
         visualResultsBox.visibility = View.VISIBLE
-        visualResultsBox.addView(label("⏳ Đang đối chiếu hình ảnh thẻ bằng Vision AI...", 13f, false, "#6D28D9"))
+        visualResultsBox.addView(label("Đang đối chiếu ảnh thẻ…", 13f, false, "#5F665F"))
 
         VisionClient.identifyCard(bmp) { res ->
             visualScanBtn.isEnabled = true
-            visualScanBtn.text = "👁️ Nhận diện lại bằng AI (Vision)"
+            visualScanBtn.text = "Nhận diện lại bằng Vision AI"
             visualResultsBox.removeAllViews()
 
             res.fold(
                 onSuccess = { card ->
                     if (!card.isCard || (card.player.isBlank() && card.searchQuery.isBlank())) {
-                        ocrLabel.text = "⚠️ Không thấy thẻ rõ ràng trong ảnh."
+                        ocrLabel.text = "Chưa nhận diện được thẻ trong ảnh."
                         visualResultsBox.addView(label(
-                            card.note.ifBlank { "Đặt 1 thẻ ngay giữa khung ảnh, đủ sáng rồi chụp lại." },
-                            13f, false, "#92400E"
+                            card.note.ifBlank { "Thử chụp lại với thẻ rõ nét và đủ sáng." },
+                            13f, false, "#5F665F"
                         ))
                         return@fold
                     }
@@ -402,18 +407,23 @@ class MainActivity : ComponentActivity() {
 
                     val cardItem = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        background = roundedBg("#F5F3FF", "#C4B5FD", 8)
+                        val selectableBackground = android.util.TypedValue()
+                        theme.resolveAttribute(android.R.attr.selectableItemBackground, selectableBackground, true)
+                        background = ContextCompat.getDrawable(this@MainActivity, selectableBackground.resourceId)
                         setPadding(dp(10), dp(8), dp(10), dp(8))
+                        isClickable = true
+                        isFocusable = true
+                        contentDescription = "Chọn ${card.summaryTitle()} để tra cứu giá"
                         setOnClickListener {
                             setQueryQuietly(primaryQ)
                             search(fallbackQuery = fallbackQ)
                         }
                     }
                     cardItem.addView(TextView(this).apply {
-                        text = "🎯 ${card.summaryTitle()}"
+                        text = card.summaryTitle()
                         textSize = 14f
                         setTypeface(typeface, Typeface.BOLD)
-                        setTextColor(Color.parseColor("#4C1D95"))
+                        setTextColor(Color.parseColor("#1C211D"))
                     })
                     val meta = buildString {
                         append("Độ tin cậy: $confLabel")
@@ -423,7 +433,7 @@ class MainActivity : ComponentActivity() {
                     cardItem.addView(TextView(this).apply {
                         text = meta
                         textSize = 12f
-                        setTextColor(Color.parseColor("#5B21B6"))
+                        setTextColor(Color.parseColor("#5F665F"))
                     })
                     if (card.note.isNotEmpty()) {
                         cardItem.addView(TextView(this).apply {
@@ -436,7 +446,7 @@ class MainActivity : ComponentActivity() {
                     visualResultsBox.addView(cardItem)
 
                     if (fallbackQ != null) {
-                        val altBtn = styledButton("Tìm rộng hơn: $fallbackQ", "#EDE9FE", "#5B21B6") {
+                        val altBtn = styledButton("Tìm rộng hơn: $fallbackQ", "#E8EAE6", "#28312A") {
                             setQueryQuietly(fallbackQ)
                             search()
                         }
@@ -446,13 +456,13 @@ class MainActivity : ComponentActivity() {
                     }
 
                     setQueryQuietly(primaryQ)
-                    ocrLabel.text = "✅ AI nhận diện: ${card.summaryTitle()}"
+                    ocrLabel.text = "Đã nhận diện: ${card.summaryTitle()}"
                     search(fallbackQuery = fallbackQ)
                 },
                 onFailure = { err ->
-                    ocrLabel.text = "⚠️ Không nhận diện được bằng AI."
-                    visualResultsBox.addView(label("❌ Lỗi Vision AI: ${err.message}", 13f, false, "#991B1B"))
-                    val ocrBtn = styledButton("Thử đọc chữ dự phòng (OCR)", "#E5E7EB", "#374151") {
+                    ocrLabel.text = "Không nhận diện được bằng Vision AI."
+                    visualResultsBox.addView(label("Chi tiết: ${err.message}", 13f, false, "#7A3531"))
+                    val ocrBtn = styledButton("Thử nhận diện chữ (OCR)", "#E8EAE6", "#28312A") {
                         runOcrFallback(bmp)
                     }
                     visualResultsBox.addView(ocrBtn, LinearLayout.LayoutParams(
@@ -494,7 +504,7 @@ class MainActivity : ComponentActivity() {
     private fun search(fallbackQuery: String? = null, exactKey: String? = null) {
         val rawQ = queryInput.text.toString().trim()
         if (rawQ.isEmpty() && exactKey.isNullOrBlank()) {
-            toast("Vui l\u00f2ng ch\u1ee5p \u1ea3nh ho\u1eb7c nh\u1eadp t\u00ean th\u1ebb tr\u01b0\u1edbc")
+            toast("Vui lòng chụp ảnh hoặc nhập tên thẻ trước")
             return
         }
         val limit = if (radio5.isChecked) 5 else 10
@@ -524,16 +534,16 @@ class MainActivity : ComponentActivity() {
                 onSuccess = { fetchRes -> showResult(fetchRes, rate, margin) },
                 onFailure = { e ->
                     if (!fallbackQuery.isNullOrBlank() && !fallbackQuery.equals(rawQ, ignoreCase = true)) {
-                        ocrLabel.text = "Kh\u00f4ng kh\u1edbp b\u1ea3n k\u00e8m m\u00e3 s\u1ed1, t\u1ef1 th\u1eed t\u00ecm r\u1ed9ng: $fallbackQuery"
+                        ocrLabel.text = "Không khớp bản kèm mã số, đang thử tìm rộng hơn: $fallbackQuery"
                         setQueryQuietly(fallbackQuery)
                         search(fallbackQuery = null)
                     } else {
                         progress.visibility = View.GONE
                         resultCard.visibility = View.VISIBLE
-                        resultCard.background = roundedBg("#FEF2F2", "#FCA5A5", 14)
-                        resultText.setTextColor(Color.parseColor("#991B1B"))
+                        resultCard.background = roundedBg("#F7ECEA", null, 10)
+                        resultText.setTextColor(Color.parseColor("#713B35"))
                         copyPriceBtn.visibility = View.GONE
-                        resultText.text = "\u26a0 ${e.message}"
+                        resultText.text = e.message
                     }
                 }
             )
@@ -546,61 +556,95 @@ class MainActivity : ComponentActivity() {
         val sales = fetchRes.sales
         val stats = Pricing.stats(sales.map { it.priceUsd })
         if (stats == null) {
-            resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
-            resultText.setTextColor(Color.parseColor("#92400E"))
+            resultCard.background = roundedBg("#F6F0E2", null, 10)
+            resultText.setTextColor(Color.parseColor("#65522B"))
             copyPriceBtn.visibility = View.GONE
-            resultText.text = "\u26a0 Kh\u00f4ng t\u00ecm th\u1ea5y giao d\u1ecbch kh\u1edbp. H\u00e3y th\u1eed g\u00f5 ng\u1eafn g\u1ecdn h\u01a1n ho\u1eb7c qu\u00e9t l\u1ea1i b\u1eb1ng Vision AI."
+            resultText.text = "Không tìm thấy giao dịch khớp. Hãy thử từ khóa ngắn hơn."
             return
         }
 
         if (fetchRes.didYouMean) {
-            resultCard.background = roundedBg("#FFFBEB", "#FCD34D", 14)
-            resultText.setTextColor(Color.parseColor("#92400E"))
+            resultCard.background = roundedBg("#F6F0E2", null, 10)
+            resultText.setTextColor(Color.parseColor("#65522B"))
         } else {
-            resultCard.background = roundedBg("#ECFDF5", "#6EE7B7", 14)
-            resultText.setTextColor(Color.parseColor("#064E3B"))
+            resultCard.background = roundedBg("#EAF1E9", null, 10)
+            resultText.setTextColor(Color.parseColor("#243126"))
         }
         copyPriceBtn.visibility = View.VISIBLE
 
         val suggested = Pricing.suggestedVnd(stats.median, rate, margin)
         lastSuggestedPriceText = Pricing.vnd(suggested)
 
-        resultText.text = buildString {
+        val resultSummary = buildString {
             if (fetchRes.didYouMean) {
-                append("\u26a1 Ch\u01b0a kh\u1edbp tuy\u1ec7t \u0111\u1ed1i \u2013 g\u1ee3i \u00fd g\u1ea7n nh\u1ea5t:\n")
+                append("Chưa khớp hoàn toàn. Gợi ý gần nhất:\n")
             }
-            append("GI\u00c1 G\u1ee2I \u00dd B\u00c1N: ${Pricing.vnd(suggested)}\n\n")
-            append("\u2022 Trung v\u1ecb (Median): ${Pricing.usd(stats.median)} (\u2248 ${Pricing.vnd(stats.median * rate)})\n")
-            append("\u2022 Trung b\u00ecnh (Mean): ${Pricing.usd(stats.mean)} (\u2248 ${Pricing.vnd(stats.mean * rate)})\n")
-            append("\u2022 Kho\u1ea3ng gi\u00e1: ${Pricing.usd(stats.low)} \u2013 ${Pricing.usd(stats.high)}\n")
-            append("\u2022 Ngu\u1ed3n: ${fetchRes.sourceName} (${stats.used}/${stats.total} m\u1eabu chu\u1ea9n)")
+            append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\n\n")
+            append("Trung vị: ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)})\n")
+            append("Trung bình: ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})\n")
+            append("Khoảng giá: ${Pricing.usd(stats.low)} – ${Pricing.usd(stats.high)}\n")
+            append("Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu)")
+        }
+        val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý:")
+        if (suggestedLineStart >= 0) {
+            val suggestedLineEnd = resultSummary.indexOf('\n', suggestedLineStart).let {
+                if (it < 0) resultSummary.length else it
+            }
+            resultText.text = android.text.SpannableString(resultSummary).apply {
+                setSpan(
+                    android.text.style.StyleSpan(Typeface.BOLD),
+                    suggestedLineStart,
+                    suggestedLineEnd,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                setSpan(
+                    android.text.style.RelativeSizeSpan(1.12f),
+                    suggestedLineStart,
+                    suggestedLineEnd,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                setSpan(
+                    android.text.style.ForegroundColorSpan(Color.parseColor("#386B45")),
+                    suggestedLineStart,
+                    suggestedLineEnd,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        } else {
+            resultText.text = resultSummary
         }
 
-        salesBox.addView(label("Danh s\u00e1ch ${sales.size} giao d\u1ecbch / gi\u00e1 tham kh\u1ea3o:", 14f, true, "#111827"))
+        salesBox.addView(label("${sales.size} giao dịch đã bán", 17f, true, "#1C211D"))
 
         sales.forEachIndexed { index, s ->
             val itemCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = roundedBg("#FFFFFF", "#E5E7EB", 10)
+                val selectableBackground = android.util.TypedValue()
+                theme.resolveAttribute(android.R.attr.selectableItemBackground, selectableBackground, true)
+                background = ContextCompat.getDrawable(this@MainActivity, selectableBackground.resourceId)
                 setPadding(dp(12), dp(10), dp(12), dp(10))
+                minimumHeight = dp(48)
+                isClickable = s.url.isNotEmpty()
+                isFocusable = s.url.isNotEmpty()
                 if (s.url.isNotEmpty()) {
+                    contentDescription = "Mở giao dịch: ${s.title}, ${Pricing.usd(s.priceUsd)}"
                     setOnClickListener {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url)))
                     }
                 }
             }
             val cleanDate = SmartSearch.cleanDisplayDate(s.date)
-            val dateInfo = if (cleanDate.isNotEmpty()) "  \u2022  $cleanDate" else ""
+            val dateInfo = if (cleanDate.isNotEmpty()) "  •  $cleanDate" else ""
             val priceLine = TextView(this).apply {
-                text = "#${index + 1}  ${Pricing.usd(s.priceUsd)} (\u2248 ${Pricing.vnd(s.priceUsd * rate)})$dateInfo"
+                text = "#${index + 1}  ${Pricing.usd(s.priceUsd)} (≈ ${Pricing.vnd(s.priceUsd * rate)})$dateInfo"
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.parseColor("#059669"))
+                setTextColor(Color.parseColor("#386B45"))
             }
             val titleLine = TextView(this).apply {
                 text = s.title
                 textSize = 13f
-                setTextColor(Color.parseColor("#1D4ED8"))
+                setTextColor(Color.parseColor("#343B35"))
                 setPadding(0, dp(3), 0, 0)
             }
             itemCard.addView(priceLine)
@@ -613,18 +657,16 @@ class MainActivity : ComponentActivity() {
 
         if (fetchRes.suggestions.isNotEmpty()) {
             val headerTxt = if (fetchRes.didYouMean) {
-                "C\u00f3 th\u1ec3 b\u1ea1n mu\u1ed1n t\u00ecm (b\u1ea5m \u0111\u1ec3 xem gi\u00e1):"
+                "Có thể bạn muốn tìm (chạm để xem giá):"
             } else {
-                "C\u00f3 th\u1ec3 b\u1ea1n c\u0169ng \u0111ang t\u00ecm (${fetchRes.suggestions.size}):"
+                "Gợi ý khác (${fetchRes.suggestions.size})"
             }
-            salesBox.addView(label(headerTxt, 13f, true, "#374151"), LinearLayout.LayoutParams(
+            salesBox.addView(label(headerTxt, 14f, true, "#343B35"), LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) })
 
             val relCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = roundedBg("#F8FAFC", "#CBD5E1", 10)
-                setPadding(dp(4), dp(2), dp(4), dp(2))
             }
             fetchRes.suggestions.forEachIndexed { idx, hit ->
                 addSuggestionRow(relCard, hit, rate, idx < fetchRes.suggestions.size - 1)
@@ -641,7 +683,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val chipDefs = listOf(
-            "" to "T\u1ea5t c\u1ea3",
+            "" to "Tất cả",
             "auto" to "Auto",
             "patch" to "Patch",
             "base" to "Base"
@@ -652,7 +694,9 @@ class MainActivity : ComponentActivity() {
                 text = title
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
-                setPadding(dp(12), dp(6), dp(12), dp(6))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
+                minHeight = dp(48)
+                gravity = Gravity.CENTER
                 setOnClickListener {
                     activeTypeFilter = if (activeTypeFilter == code && code.isNotEmpty()) "" else code
                     updateChipStyles()
@@ -673,7 +717,7 @@ class MainActivity : ComponentActivity() {
 
         smartSuggestBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg("#F8FAFC", "#CBD5E1", 10)
+            background = roundedBg("#FFFFFF", "#D5D9D3", 8)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             visibility = View.GONE
         }
@@ -739,17 +783,11 @@ class MainActivity : ComponentActivity() {
         filterChipViews.forEach { (code, tv) ->
             val selected = code == activeTypeFilter
             if (selected) {
-                val (bg, fg) = when (code) {
-                    "auto" -> "#6D28D9" to "#FFFFFF"
-                    "patch" -> "#C2410C" to "#FFFFFF"
-                    "base" -> "#334155" to "#FFFFFF"
-                    else -> "#059669" to "#FFFFFF"
-                }
-                tv.background = roundedBg(bg, bg, 16)
-                tv.setTextColor(Color.parseColor(fg))
+                tv.background = roundedBg("#386B45", null, 16)
+                tv.setTextColor(Color.WHITE)
             } else {
-                tv.background = roundedBg("#F1F5F9", "#CBD5E1", 16)
-                tv.setTextColor(Color.parseColor("#334155"))
+                tv.background = roundedBg("#E8EAE6", null, 16)
+                tv.setTextColor(Color.parseColor("#343B35"))
             }
         }
     }
@@ -788,18 +826,18 @@ class MainActivity : ComponentActivity() {
         }
         smartSuggestBox.visibility = View.VISIBLE
         val header = TextView(this).apply {
-            textSize = 11.5f
+            textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(8), dp(4), dp(8), dp(4))
             if (resp.hits.isEmpty()) {
-                text = "Kh\u00f4ng t\u00ecm th\u1ea5y th\u1ebb kh\u1edbp \"${resp.query}\""
-                setTextColor(Color.parseColor("#991B1B"))
+                text = "Không tìm thấy thẻ phù hợp"
+                setTextColor(Color.parseColor("#713B35"))
             } else if (resp.didYouMean) {
-                text = "\u26a1 C\u00f3 th\u1ec3 b\u1ea1n mu\u1ed1n t\u00ecm (${resp.elapsedMs}ms):"
-                setTextColor(Color.parseColor("#B45309"))
+                text = "Có thể bạn muốn tìm"
+                setTextColor(Color.parseColor("#65522B"))
             } else {
-                text = "\u26a1 G\u1ee3i \u00fd (${resp.totalMatched} th\u1ebb kh\u1edbp \u2022 ${resp.elapsedMs}ms):"
-                setTextColor(Color.parseColor("#475569"))
+                text = "Gợi ý thẻ"
+                setTextColor(Color.parseColor("#5F665F"))
             }
         }
         smartSuggestBox.addView(header)
@@ -814,7 +852,14 @@ class MainActivity : ComponentActivity() {
         val c = hit.card
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            val selectableBackground = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, selectableBackground, true)
+            background = ContextCompat.getDrawable(this@MainActivity, selectableBackground.resourceId)
             setPadding(dp(8), dp(7), dp(8), dp(7))
+            minimumHeight = dp(48)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Tìm ${c.displayTitle}"
             setOnClickListener {
                 hideKeyboard()
                 smartSuggestBox.visibility = View.GONE
@@ -831,7 +876,7 @@ class MainActivity : ComponentActivity() {
             text = c.displayTitle
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#111827"))
+            setTextColor(Color.parseColor("#1C211D"))
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
@@ -839,7 +884,7 @@ class MainActivity : ComponentActivity() {
             text = Pricing.usd(c.priceUsd)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor("#059669"))
+            setTextColor(Color.parseColor("#386B45"))
             setPadding(dp(8), 0, 0, 0)
         }
         topLine.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -850,29 +895,27 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(3), 0, 0)
         }
-        val (badgeTxt, badgeBg, badgeFg) = when (c.cardType) {
-            "auto" -> Triple("AUTO", "#EDE9FE", "#6D28D9")
-            "patch" -> Triple("PATCH", "#FFEDD5", "#C2410C")
-            "auto_relic" -> Triple("AUTO+RELIC", "#FCE7F3", "#BE185D")
-            "numbered" -> Triple("NUMBERED", "#FEF3C7", "#B45309")
-            "insert" -> Triple("INSERT", "#DBEAFE", "#1D4ED8")
-            "parallel" -> Triple("PARALLEL", "#E0E7FF", "#4338CA")
-            else -> Triple("BASE", "#E2E8F0", "#334155")
+        val badgeTxt = when (c.cardType) {
+            "auto" -> "AUTO"
+            "patch" -> "PATCH"
+            "auto_relic" -> "AUTO + RELIC"
+            "numbered" -> "NUMBERED"
+            "insert" -> "INSERT"
+            "parallel" -> "PARALLEL"
+            else -> "BASE"
         }
         val badgeView = TextView(this).apply {
             text = badgeTxt
-            textSize = 9.5f
+            textSize = 10f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(Color.parseColor(badgeFg))
-            background = roundedBg(badgeBg, badgeBg, 6)
-            setPadding(dp(5), dp(1), dp(5), dp(1))
+            setTextColor(Color.parseColor("#5F665F"))
         }
         val srcTag = if (c.hasRealEbay) "eBay" else "TT"
         val metaText = buildString {
             if (c.setName.isNotEmpty()) append(c.setName)
-            if (isNotEmpty()) append(" \u2022 ")
+            if (isNotEmpty()) append(" • ")
             append(srcTag)
-            append(" \u2022 \u2248 ")
+            append(" • ≈ ")
             append(Pricing.vnd(c.priceUsd * rate))
         }
         val metaView = TextView(this).apply {

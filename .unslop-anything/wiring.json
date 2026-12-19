@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "targets": [
+    "app/src/main/java/com/tbest/cardpricer/MainActivity.kt"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "app/src/main/java/com/tbest/cardpricer/MainActivity.kt",
+      "file": "app/src/main/java/com/tbest/cardpricer/MainActivity.kt",
+      "line": 1
+    }
+  ]
+}
