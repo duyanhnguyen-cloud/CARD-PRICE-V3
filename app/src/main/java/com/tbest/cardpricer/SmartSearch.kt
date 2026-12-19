@@ -495,7 +495,7 @@ object SmartSearch {
             "auto" -> card.effAuto
             "patch" -> card.effPatch
             "base" -> card.effBase
-            "numbered" -> title.contains("numbered", true) || title.contains("serial", true) || Regex("/\\d+").containsMatchIn(title)
+            "numbered" -> card.toString().let { s -> s.contains("numbered", true) || s.contains("serial", true) || Regex("/\\d+").containsMatchIn(s) }
             else -> true
         }
     }
