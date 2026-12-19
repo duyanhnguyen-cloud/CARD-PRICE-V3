@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -19,6 +20,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -124,6 +126,41 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { onClick() }
         }
 
+    private fun buildShopeeBanner(): View {
+        val banner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg("#FFFFFF", "#DCE3DC", 16)
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(16).toFloat())
+                }
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "M\u1edf gian h\u00e0ng Shopee"
+            setOnClickListener {
+                val uri = Uri.parse("https://vn.shp.ee/vLB5Pxww")
+                val shopeeIntent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.shopee.vn") }
+                try {
+                    if (shopeeIntent.resolveActivity(packageManager) != null) startActivity(shopeeIntent)
+                    else startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                }
+            }
+        }
+        val resId = resources.getIdentifier("shopee_banner", "drawable", packageName)
+        if (resId != 0) {
+            banner.addView(ImageView(this).apply {
+                setImageResource(resId)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(148))
+            })
+        }
+        return banner
+    }
     private fun buildUi(): View {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#F7F7F5"))
