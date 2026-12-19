@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
         if (resId != 0) {
             box.addView(loadingLogo, LinearLayout.LayoutParams(dp(76), dp(76)))
         } else {
-            box.addView(progress)
+            box.addView(ProgressBar(this))
         }
         box.addView(TextView(this).apply {
             text = "\u0110ang t\u1ea3i d\u1eef li\u1ec7u..."
@@ -359,13 +359,13 @@ class MainActivity : ComponentActivity() {
 
         progress = ProgressBar(this).apply { visibility = View.GONE }
         root.addView(progress, LinearLayout.LayoutParams(
-        loadingBox = buildLoadingBox()
-        root.addView(loadingBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(16)
         })
+        loadingBox = buildLoadingBox()
+        root.addView(loadingBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
 
         resultCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
