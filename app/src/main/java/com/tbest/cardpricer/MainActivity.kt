@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun buildUi(): View {
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#F3F4F1"))
+            setBackgroundColor(Color.parseColor("#F7F7F5"))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -358,17 +358,9 @@ class MainActivity : ComponentActivity() {
         root.addView(card2, card2Params)
 
         progress = ProgressBar(this).apply { visibility = View.GONE }
+        root.addView(progress, LinearLayout.LayoutParams(
         loadingBox = buildLoadingBox()
-        root.addView(loadingBox, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-        loadingBox = buildLoadingBox()
-        root.addView(loadingBox, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(16)
-        })
+        root.addView(loadingBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -887,10 +879,10 @@ class MainActivity : ComponentActivity() {
         filterChipViews.forEach { (code, tv) ->
             val selected = code == activeTypeFilter
             if (selected) {
-                tv.background = roundedBg("#3A6B47", null, 20)
+                tv.background = roundedBg("#386B45", null, 16)
                 tv.setTextColor(Color.WHITE)
             } else {
-                tv.background = roundedBg("#FFFFFF", "#D8DDD6", 20)
+                tv.background = roundedBg("#E8EAE6", null, 16)
                 tv.setTextColor(Color.parseColor("#343B35"))
             }
         }
