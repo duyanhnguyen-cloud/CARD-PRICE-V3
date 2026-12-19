@@ -698,16 +698,16 @@ class MainActivity : ComponentActivity() {
             }
             if (rarityEst != null) {
                 val sign = if (rarityEst.pctChange >= 0) "+" else ""
-                val baseLabel = if (rarityEst.baseAssumed) "bản thường (~/\${rarityEst.baseRun})" else "bản /\${rarityEst.baseRun}"
-                append("Giá bán gợi ý (/\${rarityEst.targetRun}): \${Pricing.vnd(suggested)}\n")
-                append("Đề xuất độ hiếm /\${rarityEst.targetRun}: ~\${Pricing.usd(rarityEst.estimatedUsd)} (\$sign\${rarityEst.pctChange}% so với \$baseLabel gốc \${Pricing.usd(stats.median)})\n\n")
+                val baseLabel = if (rarityEst.baseAssumed) "bản thường ( ~/$rarityEst.baseRun)" else "bản /$rarityEst.baseRun"
+                append("Giá bán gợi ý (/$rarityEst.targetRun): ${Pricing.vnd(suggested)}\n")
+                append("Đề xuất độ hiếm /$rarityEst.targetRun: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so với $baseLabel gốc ${Pricing.usd(stats.median)}\n\n")
             } else {
-                append("Giá bán gợi ý: \${Pricing.vnd(suggested)}\n\n")
+                append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\n\n")
             }
-            append("Trung vị sold gốc: \${Pricing.usd(stats.median)} (≈ \${Pricing.vnd(stats.median * rate)})\n")
-            append("Trung bình sold gốc: \${Pricing.usd(stats.mean)} (≈ \${Pricing.vnd(stats.mean * rate)})\n")
-            append("Khoảng giá: \${Pricing.usd(stats.low)} - \${Pricing.usd(stats.high)}\n")
-            append("Nguồn: \${fetchRes.sourceName} (\${stats.used}/\${stats.total} mẫu)")
+            append("Trung vị sold gốc: ${Pricing.usd(stats.median)} (≈ ${Pricing.vnd(stats.median * rate)}\n")
+            append("Trung bình sold gốc: ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)}\n")
+            append("Khoảng giá: ${Pricing.usd(stats.low)} - ${Pricing.usd(stats.high)}\n")
+            append("Nguồn: ${fetchRes.sourceName} (${stats.used}/${stats.total} mẫu)")
         }
         val suggestedLineStart = resultSummary.indexOf("Giá bán gợi ý")
         if (suggestedLineStart >= 0) {
