@@ -62,11 +62,11 @@ class RepoIndex(
         val res = compute()
         synchronized(fuzzyCache) {
             if (fuzzyCache.size > 400) {
-                val it = fuzzyCache.entries.iterator()
+                val iter = fuzzyCache.entries.iterator()
                 repeat(100) {
-                    if (it.hasNext()) {
-                        it.next()
-                        it.remove()
+                    if (iter.hasNext()) {
+                        iter.next()
+                        iter.remove()
                     }
                 }
             }
