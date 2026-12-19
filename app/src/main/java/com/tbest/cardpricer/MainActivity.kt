@@ -20,6 +20,9 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.Animation
+import android.view.animation.LinearInterpolator
+import android.view.animation.RotateAnimation
 import android.view.ViewOutlineProvider
 import android.widget.Button
 import android.widget.EditText
@@ -61,6 +64,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var radio5: RadioButton
     private lateinit var radio10: RadioButton
     private lateinit var progress: ProgressBar
+    private lateinit var loadingBox: LinearLayout
+    private lateinit var loadingLogo: ImageView
     private lateinit var resultCard: LinearLayout
     private lateinit var resultText: TextView
     private lateinit var copyPriceBtn: Button
@@ -161,9 +166,61 @@ class MainActivity : ComponentActivity() {
         }
         return banner
     }
+    private fun buildLoadingBox(): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = roundedBg("#F0F2EE", "#DCE3DC", 16)
+            setPadding(dp(20), dp(18), dp(20), dp(16))
+            visibility = View.GONE
+        }
+        val resId = resources.getIdentifier("shop_logo", "drawable", packageName)
+        loadingLogo = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            if (resId != 0) {
+                setImageResource(resId)
+            }
+        }
+        if (resId != 0) {
+            box.addView(loadingLogo, LinearLayout.LayoutParams(dp(76), dp(76)))
+        } else {
+            box.addView(progress)
+        }
+        box.addView(TextView(this).apply {
+            text = "\u0110ang t\u1ea3i d\u1eef li\u1ec7u..."
+            textSize = 13f
+            setTextColor(Color.parseColor("#5F665F"))
+            setPadding(0, dp(10), 0, 0)
+        })
+        return box
+    }
+
+    private fun setLoading(show: Boolean) {
+        if (show) {
+            setLoading(false)
+            loadingBox.visibility = View.VISIBLE
+            if (::loadingLogo.isInitialized && loadingLogo.drawable != null) {
+                loadingLogo.clearAnimation()
+                val anim = RotateAnimation(
+                    0f, 360f,
+                    Animation.RELATIVE_TO_SELF, 0.5f,
+                    Animation.RELATIVE_TO_SELF, 0.5f
+                ).apply {
+                    duration = 1400L
+                    repeatCount = Animation.INFINITE
+                    interpolator = LinearInterpolator()
+                }
+                loadingLogo.startAnimation(anim)
+            }
+        } else {
+            if (::loadingLogo.isInitialized) loadingLogo.clearAnimation()
+            loadingBox.visibility = View.GONE
+            setLoading(false)
+        }
+    }
     private fun buildUi(): View {
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#F7F7F5"))
+            setBackgroundColor(Color.parseColor("#F3F4F1"))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -301,7 +358,8 @@ class MainActivity : ComponentActivity() {
         root.addView(card2, card2Params)
 
         progress = ProgressBar(this).apply { visibility = View.GONE }
-        root.addView(progress, LinearLayout.LayoutParams(
+        loadingBox = buildLoadingBox()
+        root.addView(loadingBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -556,7 +614,7 @@ class MainActivity : ComponentActivity() {
             .putInt("sold_limit", limit)
             .apply()
 
-        progress.visibility = View.VISIBLE
+        setLoading(true)
         resultCard.visibility = View.GONE
         salesBox.removeAllViews()
 
@@ -575,7 +633,7 @@ class MainActivity : ComponentActivity() {
                         setQueryQuietly(fallbackQuery)
                         search(fallbackQuery = null)
                     } else {
-                        progress.visibility = View.GONE
+                        setLoading(false)
                         resultCard.visibility = View.VISIBLE
                         resultCard.background = roundedBg("#F7ECEA", null, 10)
                         resultText.setTextColor(Color.parseColor("#713B35"))
@@ -587,7 +645,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     private fun showResult(fetchRes: FetchResult, rate: Double, margin: Double) {
-        progress.visibility = View.GONE
+        setLoading(false)
         resultCard.visibility = View.VISIBLE
 
         val sales = fetchRes.sales
@@ -820,10 +878,10 @@ class MainActivity : ComponentActivity() {
         filterChipViews.forEach { (code, tv) ->
             val selected = code == activeTypeFilter
             if (selected) {
-                tv.background = roundedBg("#386B45", null, 16)
+                tv.background = roundedBg("#3A6B47", null, 20)
                 tv.setTextColor(Color.WHITE)
             } else {
-                tv.background = roundedBg("#E8EAE6", null, 16)
+                tv.background = roundedBg("#FFFFFF", "#D8DDD6", 20)
                 tv.setTextColor(Color.parseColor("#343B35"))
             }
         }
