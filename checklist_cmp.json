@@ -273350,5 +273350,23 @@
     "label": "Parallel",
     "query": "2026 Topps refractor prizm Mojo wave",
     "status": "pending"
+  },
+  {
+    "title": "2022-23 Panini Chronicles Gold Standard Patch #GR-MKA /99 - Marash Kumbulla",
+    "player": "Marash Kumbulla",
+    "price_usd": 6.99,
+    "source": "ebay_ref"
+  },
+  {
+    "title": "2022-23 Panini Select Serie A Match Worn Patch #SM-MKA - Marash Kumbulla",
+    "player": "Marash Kumbulla",
+    "price_gbp": 9.46,
+    "source": "ebay_uk_ref"
+  },
+  {
+    "title": "2020-21 Panini Chronicles Certified Serie A Blue Astro /16 - Marash Kumbulla",
+    "player": "Marash Kumbulla",
+    "price_usd": 3.99,
+    "source": "scp_ref"
   }
 ]
