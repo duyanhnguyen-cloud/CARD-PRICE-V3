@@ -530,8 +530,8 @@ class MainActivity : ComponentActivity() {
                     })
                     val meta = buildString {
                         append("Độ tin cậy: $confLabel")
-                        if (card.subset.isNotEmpty()) append(" â€¢ ")
-                        if (card.cardNumber.isNotEmpty()) append(" â€¢ ")
+                        if (card.subset.isNotEmpty()) append(" • ")
+                        if (card.cardNumber.isNotEmpty()) append(" • ")
                     }
                     cardItem.addView(TextView(this).apply {
                         text = meta
@@ -1058,13 +1058,13 @@ class MainActivity : ComponentActivity() {
             if (rowRarityEst != null) {
                 val fromLbl = if (rowRarityEst.baseAssumed) "báº£n thÆ°á»ng" else "/${rowRarityEst.baseRun}"
                 append("Gợi ý /${rowRarityEst.targetRun} từ $fromLbl (${Pricing.usd(c.priceUsd)})")
-                append(" â€¢ â‰ˆ ")
+                append(" • ≈ ")
                 append(Pricing.vnd(displayRowUsd * rate))
             } else {
                 if (c.setName.isNotEmpty()) append(c.setName)
-                if (isNotEmpty()) append(" â€¢ ")
+                if (isNotEmpty()) append(" • ")
                 append(srcTag)
-                append(" â€¢ â‰ˆ ")
+                append(" • ≈ ")
                 append(Pricing.vnd(c.priceUsd * rate))
             }
         }
