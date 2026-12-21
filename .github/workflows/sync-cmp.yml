@@ -16,9 +16,9 @@ on:
         required: false
         default: "1"
       include_main:
-        description: "0 = Chi bo auto/patch | 1 = Quet them 19 bo chinh CMP 2025-2026"
+        description: "1 = Quet ca 19 bo chinh CMP 2025-2026 (gom Number/Parallel) | 0 = Chi bo auto/patch"
         required: false
-        default: "0"
+        default: "1"
 
 permissions:
   contents: write
@@ -38,22 +38,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python deps
-        run: pip install requests beautifulsoup4 websocket-client
+      - name: Install Python deps & Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          python -m pip install --upgrade pip
+          pip install curl_cffi cloudscraper playwright requests beautifulsoup4 websocket-client
+          playwright install chromium
 
-      - name: Discover & Sync All Panini & Topps Auto/Patch Prices
+      - name: Discover & Sync All Panini & Topps Auto/Patch/Number Prices
         env:
           PYTHONIOENCODING: utf-8
           CMP_BRAND: ${{ github.event.inputs.brand || 'all' }}
           CMP_MIN_YEAR: ${{ github.event.inputs.min_year || '2015' }}
           CMP_SKIP_SYNCED: ${{ github.event.inputs.skip_synced || '1' }}
-          CMP_INCLUDE_MAIN: ${{ github.event.inputs.include_main || '0' }}
+          CMP_INCLUDE_MAIN: ${{ github.event.inputs.include_main || '1' }}
           CMP_MAX_MINUTES: "45"
         run: |
           python -m py_compile bot.py discover_cmp_auto_patch.py sync_cmp_requests.py
-          python discover_cmp_auto_patch.py
+          xvfb-run -a python discover_cmp_auto_patch.py
           python expand_base_parallel_cmp.py
-        python sync_cmp_requests.py
+          xvfb-run -a python sync_cmp_requests.py
 
       - name: Save sets, sync state, checklist_cmp.json and latest_prices.json
         run: |
@@ -68,6 +73,6 @@ jobs:
             echo "[*] Khong co thay doi moi."
             exit 0
           fi
-          git commit -m "Sync all Panini & Topps auto/patch prices [skip ci]"
+          git commit -m "Sync Panini & Topps auto/patch/numbered prices [skip ci]"
           git pull --rebase --autostash origin main
           git push origin main

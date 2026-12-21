@@ -6,6 +6,53 @@ from collections import Counter
 from urllib.parse import unquote, urlparse
 
 import requests
+# --- ANTI_403_HELPER_START ---
+_PW_CTX = {"pw": None, "browser": None, "page": None}
+
+def _make_session():
+    try:
+        from curl_cffi import requests as cffi_req
+        return cffi_req.Session(impersonate="chrome")
+    except Exception:
+        pass
+    try:
+        import cloudscraper
+        return cloudscraper.create_scraper()
+    except Exception:
+        pass
+    import requests as std_req
+    return std_req.Session()
+
+def _playwright_fetch(url: str) -> tuple[int, str, str]:
+    try:
+        from playwright.sync_api import sync_playwright
+        if _PW_CTX["page"] is None:
+            pw = sync_playwright().start()
+            browser = pw.chromium.launch(
+                headless=True,
+                args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+            )
+            ctx = browser.new_context(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                locale="en-US",
+            )
+            _PW_CTX["pw"] = pw
+            _PW_CTX["browser"] = browser
+            _PW_CTX["page"] = ctx.new_page()
+        page = _PW_CTX["page"]
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        status = resp.status if resp else 200
+        html = page.content() or ""
+        if status == 403 or "just a moment" in html.lower() or "cf-turnstile" in html.lower():
+            page.wait_for_timeout(5000)
+            html = page.content() or ""
+            status = 200 if ("sportscardspro" in html.lower() and "just a moment" not in html.lower()) else status
+        return status, page.url, html
+    except Exception as e:
+        print(f"  [PW-FALLBACK-ERR] {e}", flush=True)
+        return 403, url, ""
+# --- ANTI_403_HELPER_END ---
+
 from bs4 import BeautifulSoup
 
 import auto_checklist as ac
@@ -24,7 +71,7 @@ BASE_DELAY_SEC = float(os.getenv("CMP_DELAY", "0.8"))
 INCLUDE_MAIN = os.getenv("CMP_INCLUDE_MAIN", "0") == "1"
 MAX_RUNTIME_SEC = int(float(os.getenv("CMP_MAX_MINUTES", "45")) * 60)
 
-HIT_TYPES = ("auto", "patch", "auto_relic")
+HIT_TYPES = ("auto", "patch", "auto_relic", "numbered", "parallel")
 YEAR_RE = re.compile(r"\b(20\d{2})\b")
 MARKET_LABEL = "Gi\u00e1 th\u1ecb tr\u01b0\u1eddng"
 
@@ -200,7 +247,12 @@ def fetch_html(session: requests.Session, url: str) -> tuple[int, str, str, bool
                     time.sleep(wait)
                     continue
                 return r.status_code, r.url, html, True
-            return r.status_code, r.url, html, is_cf_blocked(r.status_code, html)
+            blocked_now = is_cf_blocked(r.status_code, html)
+            if blocked_now:
+                pw_st, pw_url, pw_html = _playwright_fetch(url)
+                if pw_html and not is_cf_blocked(pw_st, pw_html):
+                    return pw_st, pw_url, pw_html, False
+            return r.status_code, r.url, html, blocked_now
         except Exception as exc:
             if attempt < 4:
                 wait = 5 * attempt
@@ -242,7 +294,7 @@ def scrape_console(
             added_raw += 1
             raw_total += 1
             if hits_only:
-                if it["card_type"] in HIT_TYPES:
+                if it["card_type"] in HIT_TYPES or ("[" in it.get("title", "") and "]" in it.get("title", "")):
                     kept.append(it)
                 elif DIAG_RE.search(it.get("title", "")):
                     diag_count += 1
@@ -457,7 +509,7 @@ def main() -> None:
         flush=True,
     )
 
-    session = requests.Session()
+    session = _make_session()
     blocked_list = []
     cached_skipped = 0
     scraped_this_run = 0

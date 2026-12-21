@@ -5,6 +5,53 @@ from collections import Counter
 from urllib.parse import unquote, urljoin, urlparse
 
 import requests
+# --- ANTI_403_HELPER_START ---
+_PW_CTX = {"pw": None, "browser": None, "page": None}
+
+def _make_session():
+    try:
+        from curl_cffi import requests as cffi_req
+        return cffi_req.Session(impersonate="chrome")
+    except Exception:
+        pass
+    try:
+        import cloudscraper
+        return cloudscraper.create_scraper()
+    except Exception:
+        pass
+    import requests as std_req
+    return std_req.Session()
+
+def _playwright_fetch(url: str) -> tuple[int, str, str]:
+    try:
+        from playwright.sync_api import sync_playwright
+        if _PW_CTX["page"] is None:
+            pw = sync_playwright().start()
+            browser = pw.chromium.launch(
+                headless=True,
+                args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+            )
+            ctx = browser.new_context(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                locale="en-US",
+            )
+            _PW_CTX["pw"] = pw
+            _PW_CTX["browser"] = browser
+            _PW_CTX["page"] = ctx.new_page()
+        page = _PW_CTX["page"]
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        status = resp.status if resp else 200
+        html = page.content() or ""
+        if status == 403 or "just a moment" in html.lower() or "cf-turnstile" in html.lower():
+            page.wait_for_timeout(5000)
+            html = page.content() or ""
+            status = 200 if ("sportscardspro" in html.lower() and "just a moment" not in html.lower()) else status
+        return status, page.url, html
+    except Exception as e:
+        print(f"  [PW-FALLBACK-ERR] {e}", flush=True)
+        return 403, url, ""
+# --- ANTI_403_HELPER_END ---
+
 from bs4 import BeautifulSoup
 
 CATEGORY_URL = "https://www.sportscardspro.com/category/soccer-cards"
@@ -274,7 +321,7 @@ def main() -> None:
         if keep_console(nu, ""):
             found.setdefault(nu, "(seed)")
 
-    session = requests.Session()
+    session = _make_session()
     print("[*] Quet danh muc tong SportsCardsPro cho toan bo Panini & Topps/Bowman...", flush=True)
     st, final_u, html = fetch_html(session, CATEGORY_URL)
     links = extract_consoles(html, final_u) if st == 200 else []
