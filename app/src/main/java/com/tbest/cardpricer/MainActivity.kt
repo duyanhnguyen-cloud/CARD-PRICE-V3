@@ -694,15 +694,15 @@ class MainActivity : ComponentActivity() {
 
         val resultSummary = buildString {
             if (fetchRes.didYouMean) {
-                append("Chưa khớp hoàn toàn. Gợi ý gần nhất:\\n")
+                append("Chưa khớp hoàn toàn. Gợi ý gần nhất:\n")
             }
             if (rarityEst != null) {
                 val sign = if (rarityEst.pctChange >= 0) "+" else ""
                 val baseLabel = if (rarityEst.baseAssumed) "bản thường (~/${rarityEst.baseRun})" else "bản /${rarityEst.baseRun}"
-                append("Giá bán gợi ý (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\\n")
-                append("Đề xuất độ hiếm /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so với $baseLabel gốc ${Pricing.usd(stats.median)})\\n\\n")
+                append("Giá bán gợi ý (/${rarityEst.targetRun}): ${Pricing.vnd(suggested)}\n")
+                append("Đề xuất độ hiếm /${rarityEst.targetRun}: ~${Pricing.usd(rarityEst.estimatedUsd)} ($sign${rarityEst.pctChange}% so với $baseLabel gốc ${Pricing.usd(stats.median)})\n\n")
             } else {
-                append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\\n\\n")
+                append("Giá bán gợi ý: ${Pricing.vnd(suggested)}\n\n")
             }
             append("Giá trung bình: ${Pricing.usd(stats.mean)} (≈ ${Pricing.vnd(stats.mean * rate)})")
         }
