@@ -88,6 +88,78 @@ jobs:
             echo "[*] Khong co du lieu gia moi de push."
           else
             git commit -m "Auto update prices [skip ci]"
-            git pull --rebase --autostash origin main
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              echo "[!] Rebase conflict (lan $attempt/3), dang hop nhat latest_prices.json..."
+              git rebase --abort 2>/dev/null || true
+              cp latest_prices.json /tmp/bot_latest_prices.json
+              [ -f cursor.txt ] && cp cursor.txt /tmp/bot_cursor.txt || true
+              [ -f checklist_cursor.txt ] && cp checklist_cursor.txt /tmp/bot_cl_cursor.txt || true
+              [ -f checklist_wc26_cursor.txt ] && cp checklist_wc26_cursor.txt /tmp/bot_wc26_cursor.txt || true
+              git fetch origin main
+              git reset --hard origin/main
+              python - <<'PY'
+import json, pathlib
+
+def load_json(path):
+    p = pathlib.Path(path)
+    if not p.exists():
+        return {}
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+base = load_json("latest_prices.json")
+ours = load_json("/tmp/bot_latest_prices.json")
+
+base_data = base.get("data") if isinstance(base.get("data"), dict) else {}
+ours_data = ours.get("data") if isinstance(ours.get("data"), dict) else {}
+
+merged_data = dict(base_data)
+for k, v in ours_data.items():
+    if k not in merged_data:
+        merged_data[k] = v
+    else:
+        bv = merged_data[k]
+        if isinstance(bv, dict) and isinstance(v, dict):
+            b_sold = bv.get("last_sold") if isinstance(bv.get("last_sold"), list) else []
+            o_sold = v.get("last_sold") if isinstance(v.get("last_sold"), list) else []
+            if len(o_sold) > len(b_sold):
+                merged_data[k] = v
+            else:
+                out_v = dict(bv)
+                for fk, fv in v.items():
+                    if fk not in out_v or out_v[fk] in (None, "", []):
+                        out_v[fk] = fv
+                merged_data[k] = out_v
+
+merged = dict(base)
+merged["data"] = merged_data
+merged["total_cards"] = len(merged_data)
+merged["updated_at"] = max(
+    str(base.get("updated_at") or ""),
+    str(ours.get("updated_at") or ""),
+)
+pathlib.Path("latest_prices.json").write_text(
+    json.dumps(merged, ensure_ascii=False, separators=(",", ":")),
+    encoding="utf-8",
+)
+print(f"[OK] Merged latest_prices.json: {len(merged_data)} keys")
+PY
+              [ -f /tmp/bot_cursor.txt ] && cp /tmp/bot_cursor.txt cursor.txt || true
+              [ -f /tmp/bot_cl_cursor.txt ] && cp /tmp/bot_cl_cursor.txt checklist_cursor.txt || true
+              [ -f /tmp/bot_wc26_cursor.txt ] && cp /tmp/bot_wc26_cursor.txt checklist_wc26_cursor.txt || true
+              for f in latest_prices.json cursor.txt checklist_cursor.txt checklist_wc26_cursor.txt; do
+                [ -f "$f" ] && git add "$f"
+              done
+              if git diff --staged --quiet; then
+                exit 0
+              fi
+              git commit -m "Auto update prices (merged) [skip ci]"
+            done
             git push origin main
           fi
