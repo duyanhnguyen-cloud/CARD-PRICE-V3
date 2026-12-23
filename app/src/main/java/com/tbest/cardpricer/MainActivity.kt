@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var ocrLabel: TextView
     private lateinit var queryInput: EditText
     private var activeTypeFilter: String = ""
+    private val activeTypeFilters = linkedSetOf<String>()
     private var suppressSuggest: Boolean = false
     private var suggestRunnable: Runnable? = null
     private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -805,10 +806,11 @@ class MainActivity : ComponentActivity() {
         }
         val chipDefs = listOf(
             "" to "Tất cả",
-            "auto" to "Auto",
-            "patch" to "Patch",
             "base" to "Base",
-            "numbered" to "Number"
+            "parallel" to "Parallel",
+            "numbered" to "Number",
+            "auto" to "Auto",
+            "patch" to "Patch"
         )
         filterChipViews.clear()
         chipDefs.forEach { (code, title) ->
@@ -816,11 +818,27 @@ class MainActivity : ComponentActivity() {
                 text = title
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
-                setPadding(dp(10), dp(4), dp(10), dp(4))
-                minHeight = dp(48)
+                setPadding(dp(11), dp(4), dp(11), dp(4))
+                minHeight = dp(44)
                 gravity = Gravity.CENTER
                 setOnClickListener {
-                    activeTypeFilter = if (activeTypeFilter == code && code.isNotEmpty()) "" else code
+                    if (code.isEmpty()) {
+                        activeTypeFilters.clear()
+                    } else if (code == "base") {
+                        // Base la the co ban khong mau/khong so/khong ky -> bat rieng
+                        if ("base" in activeTypeFilters) activeTypeFilters.clear()
+                        else {
+                            activeTypeFilters.clear()
+                            activeTypeFilters.add("base")
+                        }
+                    } else {
+                        activeTypeFilters.remove("base")
+                        if (code == "numbered") activeTypeFilters.remove("parallel")
+                        if (code == "parallel") activeTypeFilters.remove("numbered")
+                        if (code in activeTypeFilters) activeTypeFilters.remove(code)
+                        else activeTypeFilters.add(code)
+                    }
+                    activeTypeFilter = activeTypeFilters.joinToString(",")
                     updateChipStyles()
                     val q = queryInput.text.toString().trim()
                     if (q.length >= 2 || activeTypeFilter.isNotEmpty()) {
@@ -903,7 +921,7 @@ class MainActivity : ComponentActivity() {
 
     private fun updateChipStyles() {
         filterChipViews.forEach { (code, tv) ->
-            val selected = code == activeTypeFilter
+            val selected = if (code.isEmpty()) activeTypeFilters.isEmpty() else code in activeTypeFilters
             if (selected) {
                 tv.background = roundedBg("#386B45", null, 16)
                 tv.setTextColor(Color.WHITE)
@@ -1012,7 +1030,7 @@ class MainActivity : ComponentActivity() {
             targetRun = typedRunForRow,
             soldRun = cardRunForRow,
             index = EbayClient.currentIndex(),
-            isSerialCard = c.cardType == "numbered" || cardRunForRow != null
+            isSerialCard = SmartSearch.isSerialNumbered(c)
         )
         val displayRowUsd = rowRarityEst?.estimatedUsd ?: c.priceUsd
         val priceView = TextView(this).apply {
@@ -1035,13 +1053,21 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(3), 0, 0)
         }
-        val badgeTxt = when (c.cardType) {
-            "auto" -> "AUTO"
-            "patch" -> "PATCH"
-            "auto_relic" -> "AUTO + RELIC"
-            "numbered" -> "NUMBERED"
-            "insert" -> "INSERT"
-            "parallel" -> "PARALLEL"
+        val bracketColor = Regex("""\[([^\]]+)\]""").find(c.displayTitle)?.groupValues?.get(1)?.uppercase()
+        val runSuffix = when {
+            cardRunForRow != null -> " /$cardRunForRow"
+            bracketColor != null -> " • $bracketColor"
+            else -> ""
+        }
+        val badgeTxt = when {
+            c.effAuto && c.effPatch -> "AUTO + PATCH$runSuffix"
+            c.effAuto -> "AUTO$runSuffix"
+            c.effPatch -> "PATCH$runSuffix"
+            cardRunForRow != null -> "NUMBER /$cardRunForRow"
+            SmartSearch.isSerialNumbered(c) && bracketColor != null -> "NUMBER • $bracketColor"
+            c.cardType == "numbered" -> "NUMBERED"
+            c.cardType == "parallel" || bracketColor != null -> "PARALLEL${if (bracketColor != null) " • $bracketColor" else ""}"
+            c.cardType == "insert" -> "INSERT"
             else -> "BASE"
         }
         val badgeView = TextView(this).apply {
@@ -1053,7 +1079,7 @@ class MainActivity : ComponentActivity() {
         val srcTag = if (c.hasRealEbay) "eBay" else "TT"
         val metaText = buildString {
             if (rowRarityEst != null) {
-                val fromLbl = if (rowRarityEst.baseAssumed) "báº£n thÆ°á»ng" else "/${rowRarityEst.baseRun}"
+                val fromLbl = if (rowRarityEst.baseAssumed) "bản thường" else "/${rowRarityEst.baseRun}"
                 append("Gợi ý /${rowRarityEst.targetRun} từ $fromLbl (${Pricing.usd(c.priceUsd)})")
                 append(" • ≈ ")
                 append(Pricing.vnd(displayRowUsd * rate))

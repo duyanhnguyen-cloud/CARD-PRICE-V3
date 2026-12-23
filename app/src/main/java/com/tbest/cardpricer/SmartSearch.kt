@@ -115,6 +115,9 @@ object SmartSearch {
     private val VN_AUTO_RE = Regex("""\b(?:chu\s*ky|ky\s*tay|co\s*chu\s*ky|the\s*ky)\b""")
     private val VN_PATCH_RE = Regex("""\b(?:manh\s*ao|cat\s*ao|vai\s*ao|ao\s*dau|the\s*ao)\b""")
     private val VN_BASE_RE = Regex("""\b(?:ban\s*thuong|the\s*thuong|co\s*ban)\b""")
+    private val NUMBER_WORD_RE = Regex("""\b(?:numbered|number|numbers|serial|num)\b""")
+    private val VN_NUMBER_RE = Regex("""\b(?:the\s*so|danh\s*so|ban\s*so)\b""")
+    private val PARALLEL_WORD_RE = Regex("""\b(?:parallel|parallels|the\s*mau|ban\s*mau)\b""")
     private val VN_PREM_RE = Regex("""\bngoai\s*hang(?:\s*anh)?\b""")
     private val VN_WC_RE = Regex("""\bwc\b""")
 
@@ -128,7 +131,8 @@ object SmartSearch {
     private val HIT_SYN_TOKENS = hashSetOf(
         "auto", "autos", "autograph", "autographs", "autographed", "signed",
         "signature", "signatures", "patch", "patches", "relic", "relics",
-        "jersey", "jerseys", "memorabilia", "mem", "swatch", "swatches", "material", "materials"
+        "jersey", "jerseys", "memorabilia", "mem", "swatch", "swatches", "material", "materials",
+        "number", "numbers", "numbered", "serial", "num", "parallel", "parallels"
     )
 
     private val ALIASES: Map<String, List<String>> = mapOf(
@@ -506,14 +510,103 @@ object SmartSearch {
         }
     }
 
-    private fun matchesChip(card: IndexedCard, typeFilter: String): Boolean {
-        return when (typeFilter) {
-            "auto" -> card.effAuto
-            "patch" -> card.effPatch
-            "base" -> card.effBase
-            "numbered" -> isSerialNumbered(card)
-            else -> true
+    fun parseFilterSet(typeFilter: String): Set<String> {
+        if (typeFilter.isBlank()) return emptySet()
+        return typeFilter.lowercase(Locale.ROOT)
+            .split(',', '+', '|', ' ')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+    }
+
+    private val ANY_BRACKET_RE = Regex("""\[[^\]]+\]""")
+
+    // Nhom mau / hieu ung thuong la the danh so (Numbered Proxy) tren Panini & Topps
+    private val NUMBERED_PROXY_BRACKET_RE = Regex(
+        """\[[^\]]*(?:gold|black|orange|red|purple|green|blue|aqua|sapphire|choice|lava|geometric|mojo|superfractor|foilfractor|nebula|platinum|camo|tie[- ]?dye|dragon|tiger|elephant|peacock|zebra|snakeskin|cracked ice|atomic|shimmer|wave|pulsar|scope|disco|velocity|white sparkle|printing plate|1/1|one of one)[^\]]*\]""",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Nhom parallel pho thong thuong KHONG danh so (Silver, Pink, Base Refractor, Hyper...)
+    private val UNNUMBERED_PARALLEL_ONLY_RE = Regex(
+        """\[(?:silver|silver\s+prizm|refractor|prizm|pink|pink\s+(?:ice|prizm|laser|wave)|yellow|laser|holo|astro|hyper|press\s+proof|rated\s+rookie)\]""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun hasParallelBracket(card: IndexedCard): Boolean {
+        return ANY_BRACKET_RE.containsMatchIn(card.key) || card.cardType == "parallel"
+    }
+
+    fun numberTierForRun(card: IndexedCard, targetRun: Int?): Int {
+        // 2 = Exact print run (/25, 1/1...), 1 = Proxy mau hiem tuong ung, 0 = Khong khop
+        val cRun = extractCardPrintRun(card)
+        if (targetRun == null) {
+            if (cRun != null || card.cardType == "numbered") return 2
+            if (UNNUMBERED_PARALLEL_ONLY_RE.containsMatchIn(card.key)) return 0
+            return if (isSerialNumbered(card)) 1 else 0
         }
+        if (cRun == targetRun) return 2
+        if (cRun != null && cRun != targetRun) return 0
+        val k = card.key
+        val proxyRe = when (targetRun) {
+            1 -> Regex("""\[[^\]]*(?:superfractor|foilfractor|nebula|platinum|one of one|1/1|white sparkle|printing plate)[^\]]*\]""", RegexOption.IGNORE_CASE)
+            5 -> Regex("""\[[^\]]*(?:red|black)(?:\s+(?:refractor|sapphire|wave|lava|geometric|shimmer|prizm))?\]""", RegexOption.IGNORE_CASE)
+            10 -> Regex("""\[(?:black|black\s+(?:refractor|sapphire|lava|geometric|wave|gold)|gold\s+(?:power|vinyl)|red\s+sapphire)\]""", RegexOption.IGNORE_CASE)
+            25 -> Regex("""\[(?:gold|preferred gold|choice gold|gold\s+(?:refractor|lava|geometric|wave|shimmer|sapphire|inferno)|orange(?:\s+(?:refractor|sapphire|wave|lava|shimmer))?|mojo|camo|tie[- ]?dye|purple\s+sapphire)\]""", RegexOption.IGNORE_CASE)
+            49, 50 -> Regex("""\[[^\]]*(?:gold|mother of pearl|aqua\s+sapphire|blue\s+shimmer)[^\]]*\]""", RegexOption.IGNORE_CASE)
+            75, 99 -> Regex("""\[[^\]]*(?:green|purple|blue\s+sapphire|vintage stock)[^\]]*\]""", RegexOption.IGNORE_CASE)
+            else -> NUMBERED_PROXY_BRACKET_RE
+        }
+        return if (proxyRe.containsMatchIn(k)) 1 else 0
+    }
+
+    fun matchesCombo(
+        card: IndexedCard,
+        wantAuto: Boolean,
+        wantPatch: Boolean,
+        wantNumber: Boolean,
+        wantParallel: Boolean,
+        wantBase: Boolean,
+        targetRun: Int? = null
+    ): Boolean {
+        if (wantBase) {
+            return card.effBase && !card.effAuto && !card.effPatch && !hasParallelBracket(card) && extractCardPrintRun(card) == null
+        }
+        if (wantAuto && !card.effAuto) return false
+        if (wantPatch && !card.effPatch) return false
+
+        // Quy tac vang: Neu nguoi dung chon Number hoac Parallel MA KHONG chon Auto/Patch
+        // -> Chi hien the Number/Parallel thuan, loai bo Auto va Patch de khong bi nhieu!
+        if ((wantNumber || wantParallel) && !wantAuto && !wantPatch) {
+            if (card.effAuto || card.effPatch) return false
+        }
+        // Neu nguoi dung chi chon Auto (khong chon Patch) thi van cho phep Auto+Patch o duoi,
+        // nhung neu chon Number thi bat buoc phai co yeu to Number
+        if (wantNumber) {
+            if (card.effBase && !hasParallelBracket(card) && extractCardPrintRun(card) == null) return false
+            if (!isSerialNumbered(card)) return false
+            if (targetRun != null && numberTierForRun(card, targetRun) == 0) return false
+        }
+        if (wantParallel && !wantNumber) {
+            if (!hasParallelBracket(card)) return false
+            // Khi chi bam Parallel (khong bam Number), uu tien the mau khong so in ro
+            if (extractCardPrintRun(card) != null || card.cardType == "numbered") return false
+        }
+        return true
+    }
+
+    private fun matchesChip(card: IndexedCard, typeFilter: String): Boolean {
+        val fs = parseFilterSet(typeFilter)
+        if (fs.isEmpty()) return true
+        return matchesCombo(
+            card = card,
+            wantAuto = "auto" in fs,
+            wantPatch = "patch" in fs,
+            wantNumber = "numbered" in fs,
+            wantParallel = "parallel" in fs,
+            wantBase = "base" in fs,
+            targetRun = null
+        )
     }
 
     private val PRINT_RUN_SLASH_RE = Regex(
@@ -648,25 +741,18 @@ object SmartSearch {
         )
     }
 
-    private fun isSerialNumbered(card: IndexedCard): Boolean {
-        val raw = card.toString()
+    fun isSerialNumbered(card: IndexedCard): Boolean {
+        val salesText = card.sales.take(5).joinToString(" ") { it.title }
+        val raw = "${card.key} ${card.displayTitle} $salesText"
             .replace(Regex("https?://[^\\s,)]+"), " ")
             .replace(Regex("\\b(?:19|20)\\d{2}\\s*/\\s*\\d{2,4}\\b"), " ")
-            .replace(Regex("\\b\\d{2}/\\d{2}\\b"), " ")
             .replace(Regex("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b"), " ")
         if (raw.contains("unnumbered", true)) return false
-        val hasSerial = raw.contains("numbered", true) ||
-            raw.contains("serial", true) ||
-            raw.contains("#/", true) ||
-            Regex(
-                "(?<!\\d)(?:#?\\d{0,3}\\s*/\\s*(?:1|2|3|4|5|7|8|10|12|15|20|25|30|35|40|45|49|50|60|65|75|80|85|88|99|100|125|149|150|175|199|249|250|299|350|399|499)|1\\s+of\\s+1|one\\s+of\\s+one)\\b",
-                RegexOption.IGNORE_CASE
-            ).containsMatchIn(raw)
-        if (hasSerial) return true
-        return Regex(
-            "\\[(?:[^\\]]*(?:gold|orange|red|purple|blue|green|aqua|black|pink|magenta|yellow|neon|rose gold|tie[- ]?dye|camo|mojo|wave|speckle|shimmer|atomic|cracked ice|snakeskin|lava|sapphire|geometric|superfractor|foilfractor|printing plate|disco|scope|hyper|pulsar|velocity|choice|dragon|peacock|tiger|zebra)[^\\]]*)\\]",
-            RegexOption.IGNORE_CASE
-        ).containsMatchIn(raw)
+        if (card.cardType == "numbered") return true
+        if (extractCardPrintRun(card) != null) return true
+        if (raw.contains("numbered", true) || raw.contains("serial", true) || raw.contains("#/", true)) return true
+        if (UNNUMBERED_PARALLEL_ONLY_RE.containsMatchIn(card.key)) return false
+        return NUMBERED_PROXY_BRACKET_RE.containsMatchIn(card.key)
     }
 
     fun search(
@@ -682,26 +768,37 @@ object SmartSearch {
         }
 
         val cleanFilter = typeFilter.lowercase(Locale.ROOT).trim()
+        val filterSet = parseFilterSet(cleanFilter)
         var folded = foldText(rawQuery)
         val rawNums = extractCardNums(folded)
 
         val vnAuto = VN_AUTO_RE.containsMatchIn(folded)
         val vnPatch = VN_PATCH_RE.containsMatchIn(folded)
         val vnBase = VN_BASE_RE.containsMatchIn(folded)
+        val vnNumber = VN_NUMBER_RE.containsMatchIn(folded)
+        val wordNumber = NUMBER_WORD_RE.containsMatchIn(folded)
+        val wordParallel = PARALLEL_WORD_RE.containsMatchIn(folded)
 
         folded = folded
             .replace(VN_AUTO_RE, " ")
             .replace(VN_PATCH_RE, " ")
             .replace(VN_BASE_RE, " ")
+            .replace(VN_NUMBER_RE, " ")
+            .replace(NUMBER_WORD_RE, " ")
+            .replace(PARALLEL_WORD_RE, " ")
             .replace(VN_PREM_RE, " premier ")
             .replace(VN_WC_RE, " world cup ")
             .replace(WS_RE, " ")
             .trim()
 
         val hitQuery = folded.replace(NON_HIT_RE, " ")
-        val wantAuto = AUTO_RE.containsMatchIn(hitQuery) || vnAuto
-        val wantPatch = PATCH_RE.containsMatchIn(hitQuery) || vnPatch
-        val wantBase = (Regex("""\bbase\b""").containsMatchIn(folded) || vnBase) && !wantAuto && !wantPatch
+        val hasSlashRun = extractPrintRunFromText(rawQuery) != null
+        val wantAuto = "auto" in filterSet || AUTO_RE.containsMatchIn(hitQuery) || vnAuto
+        val wantPatch = "patch" in filterSet || PATCH_RE.containsMatchIn(hitQuery) || vnPatch
+        val wantNumber = "numbered" in filterSet || vnNumber || wordNumber || hasSlashRun
+        val wantParallel = "parallel" in filterSet || wordParallel
+        val wantBase = ("base" in filterSet || Regex("""\bbase\b""").containsMatchIn(folded) || vnBase) &&
+            !wantAuto && !wantPatch && !wantNumber && !wantParallel
 
         val qForTokens = folded.replace(WORN_PHRASE_RE, " ")
         val allQTokens = tokenize(qForTokens)
@@ -719,17 +816,16 @@ object SmartSearch {
             val out = ArrayList<SearchHit>()
             var total = 0
             for (card in index.cards) {
-                if (!matchesChip(card, cleanFilter)) continue
-                if (wantAuto && wantPatch && !(card.effAuto && card.effPatch)) continue
-                if (wantAuto && !wantPatch && !card.effAuto) continue
-                if (wantPatch && !wantAuto && !card.effPatch) continue
-                if (wantBase && !card.effBase) continue
+                if (!matchesCombo(card, wantAuto, wantPatch, wantNumber, wantParallel, wantBase, queryPrintRun)) continue
                 total++
+                val nTier = if (wantNumber) numberTierForRun(card, queryPrintRun) else 0
                 val baseScore = (if (card.hasRealEbay) 20f else 0f) +
                     (card.year - 2015).coerceIn(0, 15) * 1.2f +
                     card.popularity +
-                    (if (wantAuto && !wantPatch && card.effAuto && !card.effPatch) 10f else 0f) +
-                    (if (wantPatch && !wantAuto && card.effPatch && !card.effAuto) 10f else 0f)
+                    (if (wantAuto && !wantPatch && card.effAuto && !card.effPatch) 12f else 0f) +
+                    (if (wantPatch && !wantAuto && card.effPatch && !card.effAuto) 12f else 0f) +
+                    (if (wantAuto && !wantNumber && !hasParallelBracket(card)) 8f else 0f) +
+                    (nTier * 45f)
                 out.add(SearchHit(card, baseScore, true, false, false))
             }
             out.sortWith(compareByDescending<SearchHit> { it.score }.thenByDescending { it.card.priceUsd })
@@ -802,20 +898,17 @@ object SmartSearch {
         val tier1 = ArrayList<SearchHit>()
         val tier2 = ArrayList<SearchHit>()
 
+        val hasExplicitTypeConstraint = filterSet.isNotEmpty() || wantAuto || wantPatch || wantNumber || wantParallel || wantBase
         for (docId in activeDocs) {
             val card = index.cards[docId]
-            if (!matchesChip(card, cleanFilter)) continue
+            if (hasExplicitTypeConstraint && !matchesCombo(card, wantAuto, wantPatch, wantNumber, wantParallel, wantBase, queryPrintRun)) {
+                continue
+            }
 
             val mCnt = matchedCount[docId]
             if (mCnt < minRelaxed) continue
 
-            val typeOkQuery = when {
-                wantAuto && wantPatch -> card.effAuto && card.effPatch
-                wantAuto -> card.effAuto
-                wantPatch -> card.effPatch
-                wantBase -> card.effBase
-                else -> true
-            }
+            val typeOkQuery = matchesCombo(card, wantAuto, wantPatch, wantNumber, wantParallel, wantBase, queryPrintRun)
 
             val allMatched = mCnt == numCore
             val exactKey = card.foldedKey == folded
@@ -835,9 +928,15 @@ object SmartSearch {
             }
             if (numHit) score += 60f
             if (queryPrintRun != null) {
-                val cRun = extractCardPrintRun(card)
-                if (cRun == queryPrintRun) score += 95f
-                else if (cRun != null) score += 14f
+                when (numberTierForRun(card, queryPrintRun)) {
+                    2 -> score += 130f
+                    1 -> score += 75f
+                }
+            } else if (wantNumber) {
+                when (numberTierForRun(card, null)) {
+                    2 -> score += 55f
+                    1 -> score += 25f
+                }
             }
 
             var keyExactHits = 0
