@@ -52,6 +52,16 @@ function cleanJsonText(raw) {
   return t;
 }
 
+
+function classifyNumberRarity(text = "", cardType = "") {
+  const s = String(text || "").toLowerCase();
+  const ct = String(cardType || "").toLowerCase();
+  const m = s.match(/(?:\b1\/1\b|\/\s*(?:1|5|10|15|20|25|35|49|50|75|99|100|149|199|299)\b)/i);
+  if (m) return { tier: "exact", label: m[0].replace(/\s+/g, ""), isNumbered: true };
+  const pr = /\[(?:[^\]]*(?:gold|black|orange|choice|sapphire|dragon|geometric|lava)[^\]]*)\]/i.test(s);
+  if ((/\[[^\]]+\]/.test(s) || ct === "parallel") && pr) return { tier: "proxy", label: "Parallel nghi đánh số", isNumbered: false };
+  return { tier: "none", label: "", isNumbered: false };
+}
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -103,7 +113,7 @@ export default {
     const allowedMimes = new Set(["image/jpeg", "image/png", "image/webp"]);
     const mimeType = allowedMimes.has(body.mime_type) ? body.mime_type : "image/jpeg";
 
-    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const geminiReq = {
       contents: [
         {
@@ -178,6 +188,10 @@ export default {
       confidence: ["high", "medium", "low"].includes(parsed.confidence) ? parsed.confidence : "low",
       note: String(parsed.note || "").trim(),
     };
+    const rarity = classifyNumberRarity(`${card.search_query} ${card.parallel} ${card.card_number}`, parsed.card_type || "");
+    card.rarity_tier = rarity.tier;
+    card.rarity_label = rarity.label;
+    card.is_numbered = rarity.isNumbered;
 
     return jsonResp({ ok: true, model, card });
   },
