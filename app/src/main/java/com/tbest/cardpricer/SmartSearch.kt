@@ -523,13 +523,13 @@ object SmartSearch {
 
     // Nhom mau / hieu ung thuong la the danh so (Numbered Proxy) tren Panini & Topps
     private val NUMBERED_PROXY_BRACKET_RE = Regex(
-        """\[[^\]]*(?:gold|black|orange|red|purple|green|blue|aqua|sapphire|choice|lava|geometric|mojo|superfractor|foilfractor|nebula|platinum|camo|tie[- ]?dye|dragon|tiger|elephant|peacock|zebra|snakeskin|cracked ice|atomic|shimmer|wave|pulsar|scope|disco|velocity|white sparkle|printing plate|1/1|one of one)[^\]]*\]""",
+        """\[[^\]]*(?:gold|black|orange|red|purple|green|blue|aqua|choice|lava|geometric|mojo|superfractor|foilfractor|nebula|platinum|camo|tie[- ]?dye|dragon|tiger|elephant|peacock|zebra|snakeskin|cracked ice|atomic|shimmer|pulsar|scope|disco|velocity|white sparkle|printing plate|1/1|one of one)[^\]]*\]""",
         RegexOption.IGNORE_CASE
     )
 
     // Nhom parallel pho thong thuong KHONG danh so (Silver, Pink, Base Refractor, Hyper...)
     private val UNNUMBERED_PARALLEL_ONLY_RE = Regex(
-        """\[(?:silver|silver\s+prizm|refractor|prizm|pink|pink\s+(?:ice|prizm|laser|wave)|yellow|laser|holo|astro|hyper|press\s+proof|rated\s+rookie)\]""",
+        """\[(?:silver|silver\s+prizm|refractor|prizm|pink|pink\s+(?:ice|prizm|laser|wave)|yellow|laser|holo|astro|hyper|press\s+proof|rated\s+rookie|raywave|sapphire|sepia|x-?fractor|negative|wave)\]""",
         RegexOption.IGNORE_CASE
     )
 
@@ -893,7 +893,7 @@ object SmartSearch {
 
         val numCore = coreTerms.size
         val phraseText = if (numCore >= 2) coreTerms.joinToString(" ") else ""
-        val minRelaxed = if (numCore <= 1) 1 else if (numCore == 2) 1 else maxOf(2, ceil(numCore * 0.6).toInt())
+        val minRelaxed = if (numCore <= 2) numCore else maxOf(2, ceil(numCore * 0.6).toInt())
 
         val tier1 = ArrayList<SearchHit>()
         val tier2 = ArrayList<SearchHit>()
